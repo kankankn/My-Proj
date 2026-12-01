@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { X, Building2, Plus, Edit2, Trash2, Tag, Palette, Sliders, Check } from 'lucide-react';
 import { Department, BusinessTrip } from '../../types/trip';
 import { PRESET_DEPARTMENT_COLORS, QUICK_COLOR_SWATCHES, getDeptBadgeStyle } from '../../utils/colorUtils';
+import { useFeedback } from '../UI/FeedbackProvider';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface DepartmentManagementModalProps {
   isOpen: boolean;
@@ -31,6 +33,9 @@ export const DepartmentManagementModal: React.FC<DepartmentManagementModalProps>
   const [colorMode, setColorMode] = useState<'preset' | 'custom'>('preset');
   const [colorIndex, setColorIndex] = useState(0);
   const [customHex, setCustomHex] = useState('#2563EB');
+
+  const { confirm, notify } = useFeedback();
+  useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -121,13 +126,24 @@ export const DepartmentManagementModal: React.FC<DepartmentManagementModalProps>
 
   const activeHex = colorMode === 'preset' ? PRESET_DEPARTMENT_COLORS[colorIndex].hex : customHex;
 
-  const handleDelete = (dept: Department) => {
+  const handleDelete = async (dept: Department) => {
     const linkedTrips = allTrips.filter(t => t.bidangId === dept.id).length;
     if (linkedTrips > 0) {
-      alert(`Bidang "${dept.nama}" digunakan oleh ${linkedTrips} kegiatan dinas. Harap ubah kegiatan terkait terlebih dahulu sebelum menghapus bidang ini.`);
+      await notify({
+        title: 'Bidang Masih Digunakan',
+        message: `Bidang "${dept.nama}" digunakan oleh ${linkedTrips} kegiatan dinas. Harap ubah atau pindahkan kegiatan terkait terlebih dahulu sebelum menghapus bidang ini.`,
+        variant: 'info',
+      });
       return;
     }
-    if (window.confirm(`Yakin ingin menghapus Bidang "${dept.nama}"?`)) {
+    const ok = await confirm({
+      title: 'Hapus Unit Bidang?',
+      message: `Yakin ingin menghapus Bidang "${dept.nama}"?`,
+      confirmLabel: 'Hapus Bidang',
+      cancelLabel: 'Batal',
+      variant: 'danger',
+    });
+    if (ok) {
       onDeleteDepartment(dept.id);
     }
   };
@@ -405,7 +421,7 @@ export const DepartmentManagementModal: React.FC<DepartmentManagementModalProps>
               const tripCount = allTrips.filter(t => t.bidangId === dept.id).length;
 
               return (
-                <div key={dept.id} className="p-3.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors">
+                <div key={dept.id} className="p-3.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                   <div className="flex items-center gap-3">
                     <span
                       style={getDeptBadgeStyle(dept)}

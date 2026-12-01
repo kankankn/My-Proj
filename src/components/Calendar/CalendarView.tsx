@@ -1,15 +1,16 @@
 import React from 'react';
-import { 
-  buildMonthCalendarMatrix, 
-  NAMA_HARI, 
+import {
+  buildMonthCalendarMatrix,
+  NAMA_HARI,
   NAMA_BULAN,
-  getDatesBetween, 
-  formatIndonesianDate, 
-  formatDateKey 
+  getDatesBetween,
+  formatIndonesianDate,
+  formatDateKey,
+  calculateDurationDays,
 } from '../../utils/dateUtils';
 import { DayCell } from './DayCell';
 import { BusinessTrip, Department, Employee, HolidayEntry } from '../../types/trip';
-import { Calendar, MapPin, Users, Building, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, MapPin, Users, Building, Plus, ChevronLeft, ChevronRight, ListOrdered } from 'lucide-react';
 import { getDeptBadgeStyle } from '../../utils/colorUtils';
 
 interface CalendarViewProps {
@@ -23,6 +24,7 @@ interface CalendarViewProps {
   onSelectTrip: (trip: BusinessTrip) => void;
   onAddTripToDate: (dateKey: string) => void;
   onChangeDate?: (date: Date) => void;
+  onSwitchToListView?: () => void;
 }
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
@@ -36,12 +38,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onSelectTrip,
   onAddTripToDate,
   onChangeDate,
+  onSwitchToListView,
 }) => {
   const deptsMap = React.useMemo(() => new Map(departments.map(d => [d.id, d])), [departments]);
   const empsMap = React.useMemo(() => new Map(employees.map(e => [e.id, e])), [employees]);
   const holidaysMap = React.useMemo(() => new Map(holidays.map(h => [h.tanggal, h])), [holidays]);
 
-  // Pre-index trips by dateKey for ultra fast lookups
   const tripsByDate = React.useMemo(() => {
     const map = new Map<string, BusinessTrip[]>();
     for (const trip of trips) {
@@ -63,46 +65,64 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     const monthMatrix = buildMonthCalendarMatrix(year, month);
 
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 overflow-hidden transition-colors">
-        {/* Day of Week Header */}
-        <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/90 text-xs font-semibold text-slate-600 dark:text-slate-300 select-none">
-          {NAMA_HARI.map((dayName, idx) => {
-            const isWeekend = idx >= 5;
-            return (
-              <div
-                key={dayName}
-                className={`py-2.5 px-3 text-center border-r border-slate-200 dark:border-slate-800 last:border-r-0 ${
-                  isWeekend
-                    ? 'text-rose-600 dark:text-rose-400 bg-rose-50/40 dark:bg-rose-950/20'
-                    : 'text-slate-700 dark:text-slate-300'
-                }`}
-              >
-                <span className="hidden sm:inline">{dayName.toUpperCase()}</span>
-                <span className="sm:hidden">{dayName.slice(0, 3)}</span>
-              </div>
-            );
-          })}
-        </div>
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 overflow-hidden transition-colors print:hidden">
+        {/* Helpful mobile scroll/list banner */}
+        {onSwitchToListView && (
+          <div className="sm:hidden px-3.5 py-2 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+            <span>Geser tabel ke samping untuk melihat semua hari</span>
+            <button
+              type="button"
+              onClick={onSwitchToListView}
+              className="inline-flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400 whitespace-nowrap cursor-pointer"
+            >
+              <ListOrdered className="w-3.5 h-3.5" />
+              <span>Lihat Daftar</span>
+            </button>
+          </div>
+        )}
 
-        {/* 6 Weeks Calendar Grid */}
-        <div className="grid grid-cols-7 border-collapse">
-          {monthMatrix.flatMap((week, weekIdx) =>
-            week.map((cell, dayIdx) => (
-              <DayCell
-                key={`${weekIdx}-${dayIdx}-${cell.dateKey}`}
-                cell={cell}
-                trips={tripsByDate.get(cell.dateKey) || []}
-                departments={departments}
-                employees={employees}
-                deptsMap={deptsMap}
-                empsMap={empsMap}
-                holiday={holidaysMap.get(cell.dateKey)}
-                onSelectDate={onSelectDate}
-                onSelectTrip={onSelectTrip}
-                onAddTripToDate={onAddTripToDate}
-              />
-            ))
-          )}
+        <div className="overflow-x-auto">
+          <div className="min-w-[680px] sm:min-w-0">
+            {/* Day of Week Header */}
+            <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/90 text-xs font-semibold text-slate-600 dark:text-slate-300 select-none">
+              {NAMA_HARI.map((dayName, idx) => {
+                const isWeekend = idx >= 5;
+                return (
+                  <div
+                    key={dayName}
+                    className={`py-2.5 px-3 text-center border-r border-slate-200 dark:border-slate-800 last:border-r-0 ${
+                      isWeekend
+                        ? 'text-rose-600 dark:text-rose-400 bg-rose-50/40 dark:bg-rose-950/20'
+                        : 'text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <span>{dayName}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* 6 Weeks Calendar Grid */}
+            <div className="grid grid-cols-7 border-collapse">
+              {monthMatrix.flatMap((week, weekIdx) =>
+                week.map((cell, dayIdx) => (
+                  <DayCell
+                    key={`${weekIdx}-${dayIdx}-${cell.dateKey}`}
+                    cell={cell}
+                    trips={tripsByDate.get(cell.dateKey) || []}
+                    departments={departments}
+                    employees={employees}
+                    deptsMap={deptsMap}
+                    empsMap={empsMap}
+                    holiday={holidaysMap.get(cell.dateKey)}
+                    onSelectDate={onSelectDate}
+                    onSelectTrip={onSelectTrip}
+                    onAddTripToDate={onAddTripToDate}
+                  />
+                ))
+              )}
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -128,18 +148,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         dateKey: formatDateKey(d),
         dayName: NAMA_HARI[i],
         isToday: formatDateKey(d) === formatDateKey(new Date()),
-        isWeekend: i >= 5
+        isWeekend: i >= 5,
       };
     });
 
     const daysInCurrentMonth = new Date(year, month + 1, 0).getDate();
 
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 overflow-hidden transition-colors">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 overflow-hidden transition-colors print:hidden">
         {/* Week Navigation Toolbar */}
-        <div className="px-4 py-3 bg-slate-50/90 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
-          {/* Shift Week Buttons */}
-          <div className="flex items-center gap-2">
+        <div className="px-4 py-3 bg-slate-50/90 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
               onClick={() => {
@@ -177,14 +196,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             </button>
           </div>
 
-          {/* Week Info Badge */}
-          <div className="flex items-center gap-2 font-mono text-xs">
+          <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
             <span className="font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs">
               {formatIndonesianDate(formatDateKey(monday))} s/d {formatIndonesianDate(formatDateKey(sunday))}
             </span>
           </div>
 
-          {/* Direct Week Selector Pills for Current Month */}
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mr-1">
               Pilih Minggu ({NAMA_BULAN[month]}):
@@ -194,7 +211,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               { label: 'Minggu 2', day: 8 },
               { label: 'Minggu 3', day: 15 },
               { label: 'Minggu 4', day: 22 },
-              ...(daysInCurrentMonth >= 29 ? [{ label: 'Minggu 5', day: 29 }] : [])
+              ...(daysInCurrentMonth >= 29 ? [{ label: 'Minggu 5', day: 29 }] : []),
             ].map((w) => {
               const targetDateObj = new Date(year, month, w.day);
               const isCurrentWeek = targetDateObj >= monday && targetDateObj <= sunday;
@@ -237,20 +254,21 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 }`}
               >
                 <div>
-                  {/* Day Header */}
                   <div className="pb-2 mb-3 border-b border-slate-100 dark:border-slate-800 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <div>
                         <p className={`text-xs font-semibold ${isRedDay ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-400'}`}>
                           {day.dayName}
                         </p>
-                        <p className={`text-sm sm:text-base font-bold font-mono tracking-tight ${day.isToday ? 'text-indigo-600 dark:text-indigo-400' : isRedDay ? 'text-rose-700 dark:text-rose-300' : 'text-slate-900 dark:text-white'}`}>
+                        <p className={`text-sm sm:text-base font-bold font-mono tracking-tight tabular-nums ${day.isToday ? 'text-indigo-600 dark:text-indigo-400' : isRedDay ? 'text-rose-700 dark:text-rose-300' : 'text-slate-900 dark:text-white'}`}>
                           {formatIndonesianDate(day.dateKey)}
                         </p>
                       </div>
 
                       <button
+                        type="button"
                         onClick={() => onAddTripToDate(day.dateKey)}
+                        aria-label={`Tambah perjalanan pada ${day.dayName}`}
                         title={`Tambah perjalanan pada ${day.dayName}`}
                         className="p-1.5 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
                       >
@@ -268,7 +286,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     )}
                   </div>
 
-                  {/* Trip cards */}
                   <div className="space-y-2">
                     {dayTrips.length === 0 ? (
                       <p className="text-xs text-slate-400 dark:text-slate-500 italic py-4 text-center">
@@ -277,24 +294,32 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     ) : (
                       dayTrips.map((trip) => {
                         const dept = deptsMap.get(trip.bidangId);
+                        const duration = calculateDurationDays(trip.tanggalMulai, trip.tanggalSelesai);
                         return (
                           <div
                             key={trip.id}
                             onClick={() => onSelectTrip(trip)}
                             className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500 hover:shadow-xs transition-all cursor-pointer text-left"
                           >
-                            <div className="flex items-center gap-1.5 mb-1.5">
-                              <span
-                                style={getDeptBadgeStyle(dept)}
-                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded tracking-wide ${
-                                  dept?.color?.badgeBg || 'bg-slate-700 text-white'
-                                }`}
-                              >
-                                {dept?.inisial || 'DINAS'}
-                              </span>
-                              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">
-                                {dept?.nama}
-                              </span>
+                            <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span
+                                  style={getDeptBadgeStyle(dept)}
+                                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded tracking-wide shrink-0 ${
+                                    dept?.color?.badgeBg || 'bg-slate-700 text-white'
+                                  }`}
+                                >
+                                  {dept?.inisial || 'DINAS'}
+                                </span>
+                                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                                  {dept?.nama}
+                                </span>
+                              </div>
+                              {duration > 1 && (
+                                <span className="text-[10px] font-mono text-indigo-600 dark:text-indigo-400 shrink-0 tabular-nums">
+                                  {duration}h
+                                </span>
+                              )}
                             </div>
 
                             <h4 className="text-xs font-semibold text-slate-900 dark:text-white line-clamp-2 mb-1.5">
@@ -308,7 +333,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                               </div>
                               <div className="flex items-center gap-1">
                                 <Users className="w-3 h-3 text-slate-400 shrink-0" />
-                                <span className="truncate font-medium">
+                                <span className="truncate font-medium tabular-nums">
                                   {trip.karyawanIds.length} Pegawai
                                 </span>
                               </div>
@@ -321,6 +346,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => onSelectDate(day.dateKey)}
                   className="mt-3 w-full py-1 text-center text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-medium border-t border-slate-100 dark:border-slate-800 pt-2 cursor-pointer"
                 >
@@ -338,22 +364,43 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const sortedTrips = [...trips].sort((a, b) => a.tanggalMulai.localeCompare(b.tanggalMulai));
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 overflow-hidden transition-colors">
-      <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 flex items-center justify-between">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 overflow-hidden transition-colors print:hidden">
+      <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Daftar Agenda Perjalanan Dinas
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             Menampilkan {sortedTrips.length} kegiatan perjalanan dinas
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => onAddTripToDate(formatDateKey(currentDate))}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-2xs transition-colors cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Jadwalkan Baru</span>
+        </button>
       </div>
 
       {sortedTrips.length === 0 ? (
-        <div className="p-12 text-center text-slate-400 dark:text-slate-500">
+        <div className="p-12 text-center text-slate-500 dark:text-slate-400">
           <Calendar className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
-          <p className="text-sm font-medium">Belum ada agenda perjalanan dinas yang sesuai filter.</p>
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+            Belum ada agenda perjalanan dinas yang sesuai filter
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">
+            Ubah kriteria pencarian di atas atau buat jadwal perjalanan dinas baru.
+          </p>
+          <button
+            type="button"
+            onClick={() => onAddTripToDate(formatDateKey(currentDate))}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition-colors cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Buat Jadwal Perjalanan Dinas</span>
+          </button>
         </div>
       ) : (
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -362,6 +409,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             const assignedEmployees = trip.karyawanIds
               .map(id => empsMap.get(id))
               .filter(Boolean) as Employee[];
+            const duration = calculateDurationDays(trip.tanggalMulai, trip.tanggalSelesai);
 
             return (
               <div
@@ -369,8 +417,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 onClick={() => onSelectTrip(trip)}
                 className="p-4 sm:p-5 hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1.5 flex-wrap text-xs text-slate-500 dark:text-slate-400">
                     <span
                       style={getDeptBadgeStyle(dept)}
                       className={`text-xs font-bold px-2 py-0.5 rounded-sm tracking-wide ${
@@ -379,12 +427,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     >
                       [{dept?.inisial || 'DINAS'}]
                     </span>
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">
                       {dept?.nama}
                     </span>
-                    <span className="text-xs text-slate-400 dark:text-slate-500">
-                      • No: {trip.nomorSurat}
-                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono">No: {trip.nomorSurat}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-medium tabular-nums">{duration} Hari</span>
                   </div>
 
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-2">
@@ -392,7 +441,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   </h4>
 
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 tabular-nums">
                       <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                       <span>
                         {formatIndonesianDate(trip.tanggalMulai)}
@@ -414,24 +463,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     )}
                   </div>
 
-                  {/* Assigned Staff */}
-                  <div className="mt-3 flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Pegawai Pelaksana ({assignedEmployees.length}):
+                  {/* Assigned Staff (clean unboxed text list) */}
+                  <div className="mt-2.5 text-xs text-slate-600 dark:text-slate-300 flex items-baseline gap-1.5 flex-wrap">
+                    <span className="font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                      Pelaksana ({assignedEmployees.length}):
                     </span>
-                    {assignedEmployees.map((emp) => (
-                      <span
-                        key={emp.id}
-                        className="inline-flex items-center text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 px-2 py-0.5 rounded-full"
-                      >
-                        {emp.nama}
-                      </span>
-                    ))}
+                    <span>{assignedEmployees.map((emp) => emp.nama).join(' · ')}</span>
                   </div>
                 </div>
 
                 <div className="text-right shrink-0">
-                  <span className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors">
+                  <span className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors whitespace-nowrap">
                     Lihat Detail SPPD →
                   </span>
                 </div>

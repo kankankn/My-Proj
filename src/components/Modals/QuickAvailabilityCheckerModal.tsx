@@ -22,6 +22,7 @@ import {
 } from '../../utils/dateUtils';
 import { getDeptBadgeStyle } from '../../utils/colorUtils';
 import { getAsnBadgeClass } from '../../utils/asnUtils';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface QuickAvailabilityCheckerModalProps {
   isOpen: boolean;
@@ -42,6 +43,7 @@ export const QuickAvailabilityCheckerModal: React.FC<QuickAvailabilityCheckerMod
   onQuickAssign,
   onSelectTrip,
 }) => {
+  useEscapeKey(isOpen, onClose);
   const [activeTab, setActiveTab] = useState<'byDate' | 'byEmployee'>('byDate');
   const [targetDate, setTargetDate] = useState(formatDateKey(new Date()));
   const [selectedEmpId, setSelectedEmpId] = useState(employees[0]?.id || '');

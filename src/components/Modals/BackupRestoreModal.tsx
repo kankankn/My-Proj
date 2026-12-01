@@ -16,6 +16,7 @@ import {
   Employee,
   HolidayEntry,
 } from '../../types/trip';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 export interface AppBackupPayload {
   app: string;
@@ -63,6 +64,8 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+
+  useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -162,7 +165,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 print:hidden">
       <div className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-xl overflow-hidden text-slate-800 dark:text-slate-100">
         {/* Header */}
         <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Department, BusinessTrip, Employee } from '../../types/trip';
 import { PRESET_DEPARTMENT_COLORS, QUICK_COLOR_SWATCHES, getDeptBadgeStyle } from '../../utils/colorUtils';
+import { useFeedback } from '../UI/FeedbackProvider';
 
 interface DepartmentViewProps {
   departments: Department[];
@@ -36,6 +37,7 @@ export const DepartmentView: React.FC<DepartmentViewProps> = ({
   onDeleteDepartment,
   onToggleSidebar,
 }) => {
+  const { confirm } = useFeedback();
   const [editingDept, setEditingDept] = useState<Department | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [alertSuccess, setAlertSuccess] = useState<string | null>(null);
@@ -149,7 +151,7 @@ export const DepartmentView: React.FC<DepartmentViewProps> = ({
     setTimeout(() => setAlertSuccess(null), 3500);
   };
 
-  const handleDelete = (dept: Department) => {
+  const handleDelete = async (dept: Department) => {
     const activeTripsCount = tripCountMap.get(dept.id) || 0;
     const activeEmpCount = employeeCountMap.get(dept.id) || 0;
 
@@ -158,7 +160,14 @@ export const DepartmentView: React.FC<DepartmentViewProps> = ({
       warningText = `Bidang "${dept.nama}" memiliki ${activeEmpCount} pegawai dan ${activeTripsCount} perjalanan dinas terkait. Yakin ingin menghapus?`;
     }
 
-    if (window.confirm(warningText)) {
+    const ok = await confirm({
+      title: 'Hapus Unit Bidang?',
+      message: warningText,
+      confirmLabel: 'Hapus Bidang',
+      cancelLabel: 'Batal',
+      variant: 'danger',
+    });
+    if (ok) {
       onDeleteDepartment(dept.id);
       setAlertSuccess(`Bidang "${dept.nama}" berhasil dihapus.`);
       setTimeout(() => setAlertSuccess(null), 3000);
@@ -168,7 +177,7 @@ export const DepartmentView: React.FC<DepartmentViewProps> = ({
   return (
     <div className="flex-1 flex flex-col min-w-0">
       {/* Unified Sticky Header */}
-      <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-xs transition-colors">
+      <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-xs transition-colors print:hidden">
         <div className="max-w-[1760px] mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             {/* Left: Sidebar Toggle + Icon + Title */}
@@ -177,7 +186,7 @@ export const DepartmentView: React.FC<DepartmentViewProps> = ({
                 <button
                   type="button"
                   onClick={onToggleSidebar}
-                  className="p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 shadow-2xs transition-colors cursor-pointer"
+                  className="p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 shadow-2xs transition-colors cursor-pointer"
                   aria-label="Geser / Tutup Menu Samping"
                   title="Sembunyikan / Tampilkan Menu Samping (Perlebar Layar)"
                 >

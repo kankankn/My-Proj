@@ -23,6 +23,8 @@ import { getDeptBadgeStyle } from '../../utils/colorUtils';
 import { ASN_STATUS_OPTIONS, getAsnBadgeClass } from '../../utils/asnUtils';
 import { DAFTAR_PANGKAT_ASN } from '../../utils/asnPangkatUtils';
 import { EmployeeImportModal } from './EmployeeImportModal';
+import { useFeedback } from '../UI/FeedbackProvider';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface EmployeeManagementModalProps {
   isOpen: boolean;
@@ -49,6 +51,8 @@ export const EmployeeManagementModal: React.FC<EmployeeManagementModalProps> = (
   onDeleteEmployee,
   onBulkImportEmployees,
 }) => {
+  const { confirm } = useFeedback();
+  useEscapeKey(isOpen, onClose);
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('name-asc');
   const [filterBidangId, setFilterBidangId] = useState<string>('ALL');
@@ -131,13 +135,20 @@ export const EmployeeManagementModal: React.FC<EmployeeManagementModalProps> = (
     setEditingEmp(null);
   };
 
-  const handleDelete = (emp: Employee) => {
+  const handleDelete = async (emp: Employee) => {
     const activeTripsCount = tripCountMap.get(emp.id) || 0;
     const confirmText = activeTripsCount > 0
       ? `Pegawai "${emp.nama}" tercatat dalam ${activeTripsCount} perjalanan dinas. Yakin ingin menghapus? (Jadwal perjalanan tidak akan terhapus otomatis)`
       : `Yakin ingin menghapus pegawai "${emp.nama}"?`;
 
-    if (window.confirm(confirmText)) {
+    const ok = await confirm({
+      title: 'Hapus Data Pegawai?',
+      message: confirmText,
+      confirmLabel: 'Hapus Pegawai',
+      cancelLabel: 'Batal',
+      variant: 'danger',
+    });
+    if (ok) {
       onDeleteEmployee(emp.id);
     }
   };

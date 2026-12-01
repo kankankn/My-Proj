@@ -214,7 +214,7 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
                   <button
                     type="button"
                     onClick={onToggleSidebar}
-                    className="p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 shadow-2xs transition-colors cursor-pointer"
+                    className="p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 shadow-2xs transition-colors cursor-pointer"
                     aria-label="Geser / Tutup Menu Samping"
                     title="Sembunyikan / Tampilkan Menu Samping (Perlebar Layar)"
                   >
@@ -280,7 +280,7 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
                   <button
                     type="button"
                     onClick={() => downloadTripTemplateExcel(departments, employees)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer"
                     title="Unduh Template Excel kosong siap isi untuk upload SPPD ke database"
                   >
                     <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
@@ -321,7 +321,7 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
               <button
                 onClick={handlePrint}
                 type="button"
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer"
                 title="Cetak matriks atau simpan sebagai dokumen PDF"
               >
                 <Printer className="w-4 h-4 text-slate-500 dark:text-slate-400" />
@@ -386,7 +386,7 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
               </div>
 
               {/* Checkbox: Hanya yang bertugas */}
-              <label className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer select-none hover:bg-slate-100 dark:hover:bg-slate-750">
+              <label className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer select-none hover:bg-slate-100 dark:hover:bg-slate-700">
                 <input
                   type="checkbox"
                   checked={filterOnlyActive}
@@ -574,12 +574,12 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
                       className="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors group"
                     >
                       {/* Fixed: Row Index */}
-                      <td className="sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-850 py-2 px-2 text-center text-slate-400 text-xs border-r border-slate-200 dark:border-slate-800">
+                      <td className="sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/80 py-2 px-2 text-center text-slate-400 text-xs border-r border-slate-200 dark:border-slate-800">
                         {index + 1}
                       </td>
 
                       {/* Fixed: Employee Name & Details */}
-                      <td className="sticky left-12 z-10 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-850 py-2 px-3 border-r border-slate-200 dark:border-slate-800 shadow-xs">
+                      <td className="sticky left-12 z-10 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/80 py-2 px-3 border-r border-slate-200 dark:border-slate-800 shadow-xs">
                         <div className="font-semibold text-slate-900 dark:text-white leading-tight">
                           {emp.nama}
                         </div>
@@ -672,7 +672,7 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
         </div>
 
         {/* Legend / Info Bar at bottom of table */}
-        <div className="p-3.5 bg-slate-50 dark:bg-slate-850 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400 print:hidden">
+        <div className="p-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400 print:hidden">
           <div className="flex items-center gap-4 flex-wrap">
             <span className="font-semibold text-slate-700 dark:text-slate-300">Keterangan:</span>
             <div className="flex items-center gap-1.5">

@@ -1,23 +1,24 @@
 import React, { useState } from 'react';
-import { 
-  X, 
-  Calendar, 
-  MapPin, 
-  Users, 
-  Building2, 
-  Car, 
-  FileText, 
-  Edit3, 
-  Trash2, 
-  Printer, 
+import {
+  X,
+  Calendar,
+  MapPin,
+  Users,
+  Car,
+  FileText,
+  Edit3,
+  Trash2,
+  Printer,
   CreditCard,
-  FileDown
+  FileDown,
 } from 'lucide-react';
 import { BusinessTrip, Department, Employee } from '../../types/trip';
 import { formatDateRange, calculateDurationDays } from '../../utils/dateUtils';
 import { generateSingleTripPDF } from '../../utils/pdfExportUtils';
 import { getDeptBadgeStyle } from '../../utils/colorUtils';
 import { getAsnBadgeClass } from '../../utils/asnUtils';
+import { useFeedback } from '../UI/FeedbackProvider';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface TripDetailModalProps {
   isOpen: boolean;
@@ -41,6 +42,9 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({
   canModify = true,
 }) => {
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const { confirm, toast } = useFeedback();
+
+  useEscapeKey(isOpen, onClose);
 
   if (!isOpen || !trip) return null;
 
@@ -60,24 +64,44 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({
     try {
       setIsExportingPdf(true);
       generateSingleTripPDF(trip, departments, employees);
+      toast({
+        type: 'success',
+        title: 'Dokumen PDF SPPD siap diunduh',
+        description: trip.namaKegiatan,
+      });
     } catch (err) {
       console.error('Error generating single trip PDF:', err);
+      toast({
+        type: 'error',
+        title: 'Gagal membuat file PDF',
+      });
     } finally {
       setIsExportingPdf(false);
     }
   };
 
-  const handleDeleteConfirm = () => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus data perjalanan dinas: "${trip.namaKegiatan}"?`)) {
+  const handleDeleteConfirm = async () => {
+    const ok = await confirm({
+      title: 'Hapus Jadwal Perjalanan Dinas?',
+      message: `Data perjalanan dinas "${trip.namaKegiatan}" akan dihapus secara permanen dari kalender.`,
+      confirmLabel: 'Hapus SPPD',
+      cancelLabel: 'Batal',
+      variant: 'danger',
+    });
+    if (ok) {
       onDelete(trip.id);
       onClose();
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
-      <div className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="trip-detail-modal-title"
+      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 print-modal-root"
+    >
+      <div className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-2xl overflow-hidden print-modal-card">
         {/* Header */}
         <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -95,23 +119,24 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+            aria-label="Tutup rincian SPPD"
+            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer print:hidden"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto text-slate-800 dark:text-slate-100">
-          
+        <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto text-slate-800 dark:text-slate-100 print-modal-body">
           {/* Main Title & Surat Tugas */}
           <div>
             <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1 font-mono">
               <FileText className="w-3.5 h-3.5" />
               <span>No. Surat: {trip.nomorSurat}</span>
             </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-snug">
+            <h3 id="trip-detail-modal-title" className="text-lg font-bold text-slate-900 dark:text-white leading-snug">
               {trip.namaKegiatan}
             </h3>
           </div>
@@ -123,11 +148,11 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({
                 <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                 Jadwal Pelaksanaan:
               </span>
-              <p className="font-semibold text-slate-800 dark:text-slate-100">
+              <p className="font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
                 {formatDateRange(trip.tanggalMulai, trip.tanggalSelesai)}
               </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Lama perjalanan: {duration} Hari Kerja
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                Lama perjalanan: {duration} Hari
               </p>
             </div>
 
@@ -164,19 +189,19 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({
 
           {/* Assigned Staff List */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-1.5">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-1.5 tabular-nums">
               <Users className="w-4 h-4 text-slate-400 dark:text-slate-500" />
               <span>Pegawai Pelaksana ({assignedEmployees.length} Orang)</span>
             </h4>
 
             <div className="border border-slate-200 dark:border-slate-700 rounded-xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden bg-white dark:bg-slate-800/40">
               {assignedEmployees.map((emp, index) => (
-                <div key={emp.id} className="p-3 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-3">
-                    <span className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs flex items-center justify-center">
+                <div key={emp.id} className="p-3 flex items-center justify-between text-xs gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs flex items-center justify-center shrink-0 tabular-nums">
                       {index + 1}
                     </span>
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                         <p className="font-bold text-slate-900 dark:text-white">{emp.nama}</p>
                         {emp.pangkatGol && (
@@ -193,8 +218,8 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({
                       </p>
                     </div>
                   </div>
-                  
-                  <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+
+                  <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 shrink-0">
                     Bebas Bentrok
                   </span>
                 </div>
@@ -202,7 +227,6 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({
             </div>
           </div>
 
-          {/* Catatan / Keterangan */}
           {trip.keterangan && (
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
@@ -213,15 +237,15 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({
               </p>
             </div>
           )}
-
         </div>
 
-        {/* Footer Actions */}
-        <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        {/* Footer Actions (Hidden in Print) */}
+        <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 print:hidden">
           {canModify ? (
             <button
+              type="button"
               onClick={handleDeleteConfirm}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-xl hover:bg-rose-100 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
               <span>Hapus SPPD</span>
@@ -233,8 +257,8 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({
           )}
 
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Tombol Cetak Bukti (Pertama) */}
             <button
+              type="button"
               onClick={handlePrint}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
             >
@@ -242,8 +266,8 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({
               <span>Cetak Bukti</span>
             </button>
 
-            {/* Download PDF button (di sebelahnya / di bawahnya jika sempit) */}
             <button
+              type="button"
               onClick={handleDownloadPdf}
               disabled={isExportingPdf}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 rounded-xl transition-all shadow-xs cursor-pointer"
@@ -255,6 +279,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({
 
             {canModify && (
               <button
+                type="button"
                 onClick={() => {
                   onClose();
                   onEdit(trip);
@@ -267,7 +292,6 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({
             )}
           </div>
         </div>
-
       </div>
     </div>
   );

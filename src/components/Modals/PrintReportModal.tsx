@@ -3,6 +3,7 @@ import { X, Printer, FileDown, Filter, CheckCircle2, UserCheck } from 'lucide-re
 import { BusinessTrip, Department, Employee } from '../../types/trip';
 import { formatIndonesianDate, NAMA_BULAN, getDatesBetween } from '../../utils/dateUtils';
 import { generateRecapPDF } from '../../utils/pdfExportUtils';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface PrintReportModalProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   departments,
   employees,
 }) => {
+  useEscapeKey(isOpen, onClose);
   const [selectedBidangFilter, setSelectedBidangFilter] = useState<string>('ALL');
   const [selectedAsnFilter, setSelectedAsnFilter] = useState<string>('ALL');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
@@ -117,8 +119,8 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
-      <div className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-5xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 print-modal-root">
+      <div className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-5xl overflow-hidden print-modal-card">
         
         {/* Modal Controls Header (Hidden in print) */}
         <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">

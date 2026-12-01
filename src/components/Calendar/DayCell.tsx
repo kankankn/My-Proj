@@ -1,7 +1,7 @@
 import React from 'react';
 import { Plus, Users, MapPin, AlertCircle } from 'lucide-react';
 import { BusinessTrip, Department, Employee, HolidayEntry } from '../../types/trip';
-import { CalendarCell } from '../../utils/dateUtils';
+import { CalendarCell, calculateDurationDays } from '../../utils/dateUtils';
 import { getDeptBadgeStyle } from '../../utils/colorUtils';
 
 interface DayCellProps {
@@ -15,6 +15,14 @@ interface DayCellProps {
   onSelectDate: (dateKey: string) => void;
   onSelectTrip: (trip: BusinessTrip) => void;
   onAddTripToDate: (dateKey: string) => void;
+}
+
+function getDayIndexInTrip(tanggalMulai: string, currentDateKey: string): number {
+  const [y1, m1, d1] = tanggalMulai.split('-').map(Number);
+  const [y2, m2, d2] = currentDateKey.split('-').map(Number);
+  const startMs = Date.UTC(y1, m1 - 1, d1);
+  const currMs = Date.UTC(y2, m2 - 1, d2);
+  return Math.max(1, Math.round((currMs - startMs) / (1000 * 60 * 60 * 24)) + 1);
 }
 
 export const DayCell: React.FC<DayCellProps> = React.memo(({
@@ -32,7 +40,6 @@ export const DayCell: React.FC<DayCellProps> = React.memo(({
   const deptsMap = propDeptsMap || new Map(departments.map(d => [d.id, d]));
   const empsMap = propEmpsMap || new Map(employees.map(e => [e.id, e]));
 
-  // Check unique participants across trips on this day
   const assignedEmpIds = new Set<string>();
   let hasDoubleAssignment = false;
   const duplicateEmpNames: string[] = [];
@@ -56,24 +63,24 @@ export const DayCell: React.FC<DayCellProps> = React.memo(({
   return (
     <div
       onClick={() => onSelectDate(cell.dateKey)}
-      className={`group relative min-h-[125px] sm:min-h-[140px] p-2 border-b border-r border-slate-200 dark:border-slate-800 transition-all flex flex-col justify-between cursor-pointer select-none ${
+      className={`group relative min-h-[120px] sm:min-h-[136px] p-2 border-b border-r border-slate-200 dark:border-slate-800 transition-colors flex flex-col justify-between cursor-pointer select-none ${
         cell.isCurrentMonth
           ? isHoliday
             ? holiday?.jenis === 'Cuti Bersama'
               ? 'bg-amber-50/45 dark:bg-amber-950/20 hover:bg-amber-50/80 dark:hover:bg-amber-950/30'
               : 'bg-rose-50/55 dark:bg-rose-950/25 hover:bg-rose-50/90 dark:hover:bg-rose-950/35'
             : cell.isWeekend
-            ? 'bg-slate-50/35 dark:bg-slate-850/40 hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
+            ? 'bg-slate-50/60 dark:bg-slate-900/50 hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
             : 'bg-white dark:bg-slate-900 hover:bg-slate-50/80 dark:hover:bg-slate-800/60'
-          : 'bg-slate-50/50 dark:bg-slate-950/40 hover:bg-slate-100/60 dark:hover:bg-slate-900/60'
+          : 'bg-slate-50/60 dark:bg-slate-950/50 hover:bg-slate-100/60 dark:hover:bg-slate-900/70'
       }`}
     >
       {/* Top Header of the Day Cell */}
       <div className="mb-1.5 space-y-1">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 min-w-0">
             <span
-              className={`inline-flex items-center justify-center w-7 h-7 text-xs font-semibold rounded-full transition-colors tabular-nums ${
+              className={`inline-flex items-center justify-center w-7 h-7 text-xs font-semibold rounded-full transition-colors tabular-nums shrink-0 ${
                 cell.isToday
                   ? 'bg-indigo-600 text-white font-bold ring-2 ring-indigo-200 dark:ring-indigo-900 shadow-xs'
                   : cell.isCurrentMonth
@@ -89,31 +96,32 @@ export const DayCell: React.FC<DayCellProps> = React.memo(({
             </span>
 
             {cell.isToday && (
-              <span className="hidden sm:inline text-[10px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 px-1.5 py-0.5 rounded-sm">
+              <span className="hidden sm:inline text-[10px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 px-1.5 py-0.5 rounded-sm whitespace-nowrap">
                 Hari Ini
               </span>
             )}
 
-            {/* Conflict Alert Icon if any double booking detected on this day */}
             {hasDoubleAssignment && (
               <span
                 title={`PERINGATAN: Pegawai (${duplicateEmpNames.join(', ')}) terjadwal ganda di tanggal ini!`}
-                className="inline-flex items-center text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 rounded-sm px-1 py-0.5 text-[10px] font-semibold animate-pulse"
+                className="inline-flex items-center text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 rounded-sm px-1 py-0.5 text-[10px] font-semibold whitespace-nowrap"
               >
-                <AlertCircle className="w-3 h-3 mr-0.5" />
-                Bentrok
+                <AlertCircle className="w-3 h-3 mr-0.5 shrink-0" />
+                <span>Bentrok</span>
               </span>
             )}
           </div>
 
-          {/* Quick Add Button (appears on hover) */}
+          {/* Quick Add Button (visible subtly on touch devices, hover-revealed on desktop) */}
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               onAddTripToDate(cell.dateKey);
             }}
+            aria-label={`Tambah perjalanan dinas pada ${cell.dateKey}`}
             title={`Tambah perjalanan pada ${cell.dateKey}`}
-            className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-md transition-all cursor-pointer"
+            className="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 p-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-md transition-all cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -142,6 +150,9 @@ export const DayCell: React.FC<DayCellProps> = React.memo(({
           const inisial = dept ? dept.inisial : 'DINAS';
           const participantCount = trip.karyawanIds.length;
           const firstEmpName = empsMap.get(trip.karyawanIds[0])?.nama.split(' ')[0] || 'Pegawai';
+          const totalDays = calculateDurationDays(trip.tanggalMulai, trip.tanggalSelesai);
+          const isMultiDay = totalDays > 1;
+          const dayStep = isMultiDay ? getDayIndexInTrip(trip.tanggalMulai, cell.dateKey) : 1;
 
           return (
             <div
@@ -150,10 +161,12 @@ export const DayCell: React.FC<DayCellProps> = React.memo(({
                 e.stopPropagation();
                 onSelectTrip(trip);
               }}
-              title={`${trip.namaKegiatan} (${dept?.nama || 'Bidang'}) - ${participantCount} Orang - Tujuan: ${trip.tujuan}`}
-              className="px-2 py-1 rounded-md text-xs border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/90 hover:bg-indigo-50/80 dark:hover:bg-indigo-950/60 hover:border-indigo-300 dark:hover:border-indigo-700 transition-all text-slate-800 dark:text-slate-100 shadow-2xs group/card"
+              title={`${trip.namaKegiatan} (${dept?.nama || 'Bidang'}) - ${participantCount} Orang - Tujuan: ${trip.tujuan}${
+                isMultiDay ? ` (Hari ${dayStep} dari ${totalDays})` : ''
+              }`}
+              className="px-2 py-1 rounded-md text-xs border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/90 hover:bg-indigo-50/80 dark:hover:bg-indigo-950/60 hover:border-indigo-300 dark:hover:border-indigo-700 transition-all text-slate-800 dark:text-slate-100 shadow-2xs"
             >
-              {/* Badge Inisial Bidang & Tujuan */}
+              {/* Badge Inisial Bidang & Kegiatan */}
               <div className="flex items-center gap-1.5 mb-0.5 overflow-hidden">
                 <span
                   style={getDeptBadgeStyle(dept)}
@@ -167,11 +180,17 @@ export const DayCell: React.FC<DayCellProps> = React.memo(({
                 <span className="font-medium text-slate-900 dark:text-white truncate leading-tight flex-1">
                   {trip.namaKegiatan}
                 </span>
+
+                {isMultiDay && (
+                  <span className="text-[9px] font-semibold font-mono text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 px-1 rounded-xs shrink-0 tabular-nums">
+                    H{dayStep}/{totalDays}
+                  </span>
+                )}
               </div>
 
               {/* Participants & Destination mini info */}
-              <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                <div className="flex items-center gap-1 truncate max-w-[130px]">
+              <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 gap-1">
+                <div className="flex items-center gap-1 truncate max-w-[125px]">
                   <Users className="w-2.5 h-2.5 shrink-0 text-slate-400 dark:text-slate-500" />
                   <span className="truncate">
                     {participantCount === 1
@@ -179,7 +198,7 @@ export const DayCell: React.FC<DayCellProps> = React.memo(({
                       : `${participantCount} Pegawai`}
                   </span>
                 </div>
-                <div className="flex items-center gap-0.5 truncate max-w-[90px] text-slate-400 dark:text-slate-500">
+                <div className="flex items-center gap-0.5 truncate max-w-[85px] text-slate-400 dark:text-slate-500">
                   <MapPin className="w-2.5 h-2.5 shrink-0" />
                   <span className="truncate">{trip.tujuan.split('(')[0].trim()}</span>
                 </div>
@@ -188,15 +207,13 @@ export const DayCell: React.FC<DayCellProps> = React.memo(({
           );
         })}
 
-        {/* More trips counter */}
         {trips.length > 3 && (
-          <div className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-indigo-200 bg-indigo-50/70 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900 rounded px-1.5 py-0.5 text-center">
+          <div className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-indigo-200 bg-indigo-50/70 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900 rounded px-1.5 py-0.5 text-center tabular-nums">
             +{trips.length - 3} kegiatan lainnya
           </div>
         )}
       </div>
 
-      {/* Subtle indicator of activity if empty */}
       {trips.length === 0 && (
         <div className="text-[11px] text-slate-400 dark:text-slate-600 opacity-0 group-hover:opacity-100 text-center py-1 italic">
           + Klik untuk jadwal

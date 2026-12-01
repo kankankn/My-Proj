@@ -17,6 +17,7 @@ import { BusinessTrip, Department, Employee } from '../../types/trip';
 import { NAMA_BULAN, NAMA_HARI_PENDEK, getDatesBetween } from '../../utils/dateUtils';
 import { getDeptBadgeStyle } from '../../utils/colorUtils';
 import { getAsnBadgeClass } from '../../utils/asnUtils';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface EmployeeTripMatrixModalProps {
   isOpen: boolean;
@@ -166,6 +167,8 @@ export const EmployeeTripMatrixModal: React.FC<EmployeeTripMatrixModalProps> = (
     return tripIds.size;
   }, [employeeDutyMap]);
 
+  useEscapeKey(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const handlePrevMonth = () => {
@@ -185,8 +188,8 @@ export const EmployeeTripMatrixModal: React.FC<EmployeeTripMatrixModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
-      <div className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-[98vw] max-h-[96vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 text-slate-800 dark:text-slate-100">
+    <div className="print-modal-root fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+      <div className="print-modal-card relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-[98vw] max-h-[96vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 text-slate-800 dark:text-slate-100">
         
         {/* Header Bar */}
         <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 print:hidden">
@@ -229,7 +232,7 @@ export const EmployeeTripMatrixModal: React.FC<EmployeeTripMatrixModalProps> = (
         </div>
 
         {/* Filters & Month Navigator Bar */}
-        <div className="px-5 py-3 bg-white dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0 print:hidden text-xs">
+        <div className="px-5 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0 print:hidden text-xs">
           
           {/* Month / Year Navigator */}
           <div className="flex items-center gap-2">

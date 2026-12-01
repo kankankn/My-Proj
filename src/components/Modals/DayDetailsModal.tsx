@@ -15,6 +15,7 @@ import { BusinessTrip, Department, Employee, HolidayEntry, HolidayType } from '.
 import { formatIndonesianDate, getDatesBetween } from '../../utils/dateUtils';
 import { getDeptBadgeStyle } from '../../utils/colorUtils';
 import { getAsnBadgeClass } from '../../utils/asnUtils';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface DayDetailsModalProps {
   isOpen: boolean;
@@ -48,6 +49,8 @@ export const DayDetailsModal: React.FC<DayDetailsModalProps> = ({
   const [showQuickHolidayForm, setShowQuickHolidayForm] = React.useState(false);
   const [quickJenis, setQuickJenis] = React.useState<HolidayType>('Libur Nasional');
   const [quickKeterangan, setQuickKeterangan] = React.useState('');
+
+  useEscapeKey(isOpen, onClose);
 
   React.useEffect(() => {
     setShowQuickHolidayForm(false);

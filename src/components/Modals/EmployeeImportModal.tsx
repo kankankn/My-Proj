@@ -18,6 +18,7 @@ import {
   ParsedEmployeeRow 
 } from '../../utils/excelEmployeeUtils';
 import { getAsnBadgeClass } from '../../utils/asnUtils';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface EmployeeImportModalProps {
   isOpen: boolean;
@@ -189,6 +190,8 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
     }
   };
 
+  useEscapeKey(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const validCount = parsedRows.filter(r => r.isValid).length;
@@ -196,7 +199,7 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
   const invalidCount = parsedRows.filter(r => !r.isValid).length;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 print:hidden">
       <div className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-4xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 text-slate-800 dark:text-slate-100">
         
         {/* Header */}
@@ -239,8 +242,8 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
           
           {/* Error Banner */}
           {errorMessage && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2.5 text-rose-800 text-xs font-medium">
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl flex items-start gap-2.5 text-rose-800 dark:text-rose-200 text-xs font-medium">
+              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <div className="flex-1">{errorMessage}</div>
             </div>
           )}
@@ -251,7 +254,7 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
               onDragOver={(e) => e.preventDefault()}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              className="border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 hover:bg-emerald-50/30 rounded-2xl p-8 sm:p-12 text-center transition-all cursor-pointer group"
+              className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 bg-slate-50 dark:bg-slate-800/40 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/20 rounded-2xl p-8 sm:p-12 text-center transition-all cursor-pointer group"
             >
               <input
                 ref={fileInputRef}
@@ -261,20 +264,20 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
                 className="hidden"
               />
 
-              <div className="w-14 h-14 rounded-2xl bg-white border border-slate-200 group-hover:border-emerald-300 text-slate-400 group-hover:text-emerald-600 flex items-center justify-center mx-auto mb-3 shadow-xs transition-colors">
+              <div className="w-14 h-14 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 group-hover:border-emerald-300 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 flex items-center justify-center mx-auto mb-3 shadow-xs transition-colors">
                 <UploadCloud className="w-7 h-7" />
               </div>
 
-              <h4 className="text-sm font-bold text-slate-800 mb-1">
+              <h4 className="text-sm font-bold text-slate-800 dark:text-white mb-1">
                 {isLoading ? 'Sedang Memproses File Excel...' : 'Klik untuk Pilih File atau Seret File ke Sini'}
               </h4>
-              <p className="text-xs text-slate-500 max-w-md mx-auto mb-4">
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-4">
                 Pilih file dokumen Excel (.xlsx / .xls) yang berisi kolom Nama Lengkap, NIP, Jabatan, dan Bidang/Inisial.
               </p>
 
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs">
                 <span>Contoh Format Kolom:</span>
-                <span className="font-mono text-[11px] text-emerald-700 font-bold">
+                <span className="font-mono text-[11px] text-emerald-700 dark:text-emerald-400 font-bold">
                   Nama | NIP | Jabatan | Bidang
                 </span>
               </div>
@@ -284,34 +287,34 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
             <div className="space-y-4">
               
               {/* Summary Badges & File Name */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl">
                 <div className="flex items-center gap-2">
                   <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-                  <span className="text-xs font-bold text-slate-800">
+                  <span className="text-xs font-bold text-slate-800 dark:text-white">
                     {selectedFile?.name}
                   </span>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     ({parsedRows.length} baris data)
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap text-xs">
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[11px]">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-semibold text-[11px]">
                     ✓ {validCount} Siap Diimpor
                   </span>
                   {existingCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold text-[11px]">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 font-semibold text-[11px]">
                       ⚡ {existingCount} NIP Sudah Ada
                     </span>
                   )}
                   {invalidCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold text-[11px]">
+                    <span className="px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 font-semibold text-[11px]">
                       ✕ {invalidCount} Data Tidak Lengkap
                     </span>
                   )}
                   <button
                     onClick={handleReset}
-                    className="ml-2 text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer"
+                    className="ml-2 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white underline cursor-pointer"
                   >
                     Ganti File
                   </button>
@@ -320,17 +323,17 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
 
               {/* Duplicate Handling Option if any existing NIP detected */}
               {existingCount > 0 && (
-                <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-2 text-xs">
-                  <div className="flex items-center gap-1.5 font-bold text-amber-900">
-                    <Info className="w-4 h-4 text-amber-600" />
+                <div className="p-3 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl space-y-2 text-xs">
+                  <div className="flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-200">
+                    <Info className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                     <span>Opsi Penanganan NIP yang Sudah Terdaftar ({existingCount} Pegawai):</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <label className={`p-2 rounded-lg border flex items-start gap-2 cursor-pointer transition-all ${
                       duplicateAction === 'update' 
-                        ? 'bg-white border-amber-400 ring-2 ring-amber-200/50 text-slate-900' 
-                        : 'bg-white/60 border-slate-200 text-slate-700'
+                        ? 'bg-white dark:bg-slate-800 border-amber-400 ring-2 ring-amber-200/50 dark:ring-amber-500/30 text-slate-900 dark:text-white' 
+                        : 'bg-white/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                     }`}>
                       <input
                         type="radio"
@@ -341,14 +344,14 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
                       />
                       <div>
                         <p className="font-bold text-[11px]">Perbarui Data (Update)</p>
-                        <p className="text-[10px] text-slate-500">Perbarui nama, jabatan, bidang untuk NIP yang sama.</p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400">Perbarui nama, jabatan, bidang untuk NIP yang sama.</p>
                       </div>
                     </label>
 
                     <label className={`p-2 rounded-lg border flex items-start gap-2 cursor-pointer transition-all ${
                       duplicateAction === 'skip' 
-                        ? 'bg-white border-amber-400 ring-2 ring-amber-200/50 text-slate-900' 
-                        : 'bg-white/60 border-slate-200 text-slate-700'
+                        ? 'bg-white dark:bg-slate-800 border-amber-400 ring-2 ring-amber-200/50 dark:ring-amber-500/30 text-slate-900 dark:text-white' 
+                        : 'bg-white/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                     }`}>
                       <input
                         type="radio"
@@ -359,14 +362,14 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
                       />
                       <div>
                         <p className="font-bold text-[11px]">Lewati / Skip Duplikat</p>
-                        <p className="text-[10px] text-slate-500">Pertahankan data lama di sistem, jangan ubah.</p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400">Pertahankan data lama di sistem, jangan ubah.</p>
                       </div>
                     </label>
 
                     <label className={`p-2 rounded-lg border flex items-start gap-2 cursor-pointer transition-all ${
                       duplicateAction === 'add' 
-                        ? 'bg-white border-amber-400 ring-2 ring-amber-200/50 text-slate-900' 
-                        : 'bg-white/60 border-slate-200 text-slate-700'
+                        ? 'bg-white dark:bg-slate-800 border-amber-400 ring-2 ring-amber-200/50 dark:ring-amber-500/30 text-slate-900 dark:text-white' 
+                        : 'bg-white/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                     }`}>
                       <input
                         type="radio"
@@ -377,7 +380,7 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
                       />
                       <div>
                         <p className="font-bold text-[11px]">Tambahkan Duplikat Baru</p>
-                        <p className="text-[10px] text-slate-500">Tetap buat entri baru walaupun NIP sama.</p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400">Tetap buat entri baru walaupun NIP sama.</p>
                       </div>
                     </label>
                   </div>
@@ -385,10 +388,10 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
               )}
 
               {/* Parsed Rows Table */}
-              <div className="border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+              <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-2xs">
                 <div className="max-h-72 overflow-y-auto">
                   <table className="w-full text-xs text-left border-collapse">
-                    <thead className="bg-slate-100 text-slate-700 sticky top-0 border-b border-slate-200 select-none">
+                    <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sticky top-0 border-b border-slate-200 dark:border-slate-700 select-none">
                       <tr>
                         <th className="py-2.5 px-3 w-10 text-center">No</th>
                         <th className="py-2.5 px-3">Nama Pegawai</th>
@@ -400,41 +403,41 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
                         <th className="py-2.5 px-2 text-center w-8">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 bg-white">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
                       {parsedRows.map((row, idx) => (
                         <tr 
                           key={row.tempId} 
-                          className={`hover:bg-slate-50/80 transition-colors ${
+                          className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors ${
                             !row.isValid 
-                              ? 'bg-rose-50/30' 
+                              ? 'bg-rose-50/30 dark:bg-rose-950/15' 
                               : row.isExisting 
-                              ? 'bg-amber-50/20' 
+                              ? 'bg-amber-50/20 dark:bg-amber-950/10' 
                               : ''
                           }`}
                         >
-                          <td className="py-2 px-3 text-center text-slate-500 font-mono text-[11px]">
+                          <td className="py-2 px-3 text-center text-slate-500 dark:text-slate-400 font-mono text-[11px]">
                             {idx + 1}
                           </td>
 
-                          <td className="py-2 px-3 font-semibold text-slate-900">
+                          <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">
                             {row.nama || (
                               <span className="text-rose-500 italic">Kosong *</span>
                             )}
                           </td>
 
-                          <td className="py-2 px-3 font-mono text-slate-700 text-[11px]">
+                          <td className="py-2 px-3 font-mono text-slate-700 dark:text-slate-300 text-[11px]">
                             {row.nip || (
                               <span className="text-rose-500 italic">Kosong *</span>
                             )}
                           </td>
 
-                          <td className="py-2 px-3 text-slate-700 text-[11px]">
+                          <td className="py-2 px-3 text-slate-700 dark:text-slate-300 text-[11px]">
                             {row.pangkatGol || (
                               <span className="text-slate-400 italic">-</span>
                             )}
                           </td>
 
-                          <td className="py-2 px-3 text-slate-700">
+                          <td className="py-2 px-3 text-slate-700 dark:text-slate-300">
                             {row.jabatan || (
                               <span className="text-rose-500 italic">Kosong *</span>
                             )}
@@ -445,7 +448,7 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
                             <select
                               value={row.bidangId}
                               onChange={(e) => handleRowBidangChange(row.tempId, e.target.value)}
-                              className="text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1 text-slate-800 font-medium focus:ring-1 focus:ring-emerald-500"
+                              className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-slate-800 dark:text-slate-200 font-medium focus:ring-1 focus:ring-emerald-500"
                             >
                               {departments.map((dept) => (
                                 <option key={dept.id} value={dept.id}>
@@ -463,15 +466,15 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
                           {/* Status */}
                           <td className="py-2 px-3 text-center whitespace-nowrap">
                             {!row.isValid ? (
-                              <span className="inline-flex items-center text-[10px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">
+                              <span className="inline-flex items-center text-[10px] font-bold text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-950/70 px-2 py-0.5 rounded-full">
                                 {row.errors[0] || 'Tidak Lengkap'}
                               </span>
                             ) : row.isExisting ? (
-                              <span className="inline-flex items-center text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                              <span className="inline-flex items-center text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/70 px-2 py-0.5 rounded-full">
                                 NIP Terdaftar
                               </span>
                             ) : (
-                              <span className="inline-flex items-center text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                              <span className="inline-flex items-center text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/70 px-2 py-0.5 rounded-full">
                                 Siap Impor
                               </span>
                             )}
@@ -499,15 +502,15 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-          <p className="text-xs text-slate-500">
+        <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {parsedRows.length > 0 && `Total: ${validCount} pegawai valid akan diproses ke sistem.`}
           </p>
 
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
             >
               Batal
             </button>
@@ -518,7 +521,7 @@ export const EmployeeImportModal: React.FC<EmployeeImportModalProps> = ({
                 disabled={validCount === 0}
                 className={`inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white rounded-xl shadow-xs transition-all cursor-pointer ${
                   validCount === 0
-                    ? 'bg-slate-300 cursor-not-allowed'
+                    ? 'bg-slate-300 dark:bg-slate-700 cursor-not-allowed'
                     : 'bg-emerald-600 hover:bg-emerald-700'
                 }`}
               >

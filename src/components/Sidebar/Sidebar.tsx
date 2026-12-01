@@ -120,14 +120,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {isOpen && (
         <div
           onClick={onClose}
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 lg:hidden transition-opacity"
+          className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 lg:hidden transition-opacity print:hidden"
           aria-hidden="true"
         />
       )}
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transition-all duration-300 ease-in-out lg:static lg:z-30 shrink-0 ${
+        className={`fixed inset-y-0 left-0 z-50 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transition-all duration-300 ease-in-out lg:static lg:z-30 shrink-0 print:hidden ${
           isOpen
             ? 'w-64 translate-x-0 opacity-100 shadow-2xl lg:shadow-none'
             : '-translate-x-full w-0 opacity-0 pointer-events-none lg:w-0 lg:border-r-0'
@@ -142,10 +142,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
               <div>
                 <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white block leading-tight">
-                  SIM-SPPD <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">v3.1</span>
+                  SIM-SPPD <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">v3.2</span>
                 </span>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium line-clamp-1">
-                  Sistem Perjalanan Dinas · Versi 3.1
+                  Sistem Perjalanan Dinas · Versi 3.2
                 </p>
               </div>
             </div>
@@ -176,6 +176,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => {
                     onSelectTab(item.id);
                     if (typeof window !== 'undefined' && window.innerWidth < 1024) {

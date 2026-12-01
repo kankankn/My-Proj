@@ -41,6 +41,7 @@ import { LogView } from './components/Views/LogView';
 import { LoginPage } from './components/Auth/LoginPage';
 import { formatDateKey } from './utils/dateUtils';
 import { getDeptBadgeStyle } from './utils/colorUtils';
+import { useFeedback } from './components/UI/FeedbackProvider';
 
 const STORAGE_KEYS = {
   DEPARTMENTS: 'sim_sppd_departments_v1',
@@ -54,6 +55,8 @@ const STORAGE_KEYS = {
 const IDLE_TIMEOUT_MS = 60 * 60 * 1000; // 1 jam tanpa aktivitas
 
 export default function App() {
+  const { toast } = useFeedback();
+
   // Authentication State (held in memory only)
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
@@ -424,6 +427,7 @@ export default function App() {
         bidangInisial: dept?.inisial,
         bidangNama: dept?.nama,
       });
+      toast({ type: 'success', title: `SPPD "${tripData.namaKegiatan}" berhasil diperbarui.` });
     } else {
       const newTrip: BusinessTrip = {
         ...tripData,
@@ -441,6 +445,7 @@ export default function App() {
         bidangInisial: dept?.inisial,
         bidangNama: dept?.nama,
       });
+      toast({ type: 'success', title: `SPPD "${tripData.namaKegiatan}" berhasil disimpan.` });
     }
   };
 
@@ -457,6 +462,7 @@ export default function App() {
         bidangInisial: dept?.inisial,
         bidangNama: dept?.nama,
       });
+      toast({ type: 'info', title: `SPPD "${targetTrip.namaKegiatan}" telah dihapus.` });
     }
     setTrips(prev => prev.filter(t => {
       if (t.id !== tripId) return true;
@@ -480,6 +486,7 @@ export default function App() {
       details: `NIP. ${newEmp.nip} · ${newEmp.statusAsn || 'PNS'} · ${newEmp.jabatan}`,
       bidangId: newEmp.bidangId,
     });
+    toast({ type: 'success', title: `Pegawai "${newEmp.nama}" ditambahkan.` });
   };
 
   const handleUpdateEmployee = (updatedEmp: Employee) => {
@@ -492,6 +499,7 @@ export default function App() {
       details: `NIP. ${updatedEmp.nip} · ${updatedEmp.statusAsn || 'PNS'}`,
       bidangId: updatedEmp.bidangId,
     });
+    toast({ type: 'success', title: `Data pegawai "${updatedEmp.nama}" diperbarui.` });
   };
 
   const handleDeleteEmployee = (empId: string) => {
@@ -506,6 +514,7 @@ export default function App() {
         details: `NIP. ${target.nip}`,
         bidangId: target.bidangId,
       });
+      toast({ type: 'info', title: `Pegawai "${target.nama}" telah dihapus.` });
     }
   };
 
@@ -518,6 +527,7 @@ export default function App() {
       title: 'Impor data pegawai dari Excel',
       details: `Total data pegawai setelah impor: ${importedEmployees.length} orang`,
     });
+    toast({ type: 'success', title: `Data pegawai diperbarui (${importedEmployees.length} pegawai).` });
   };
 
   const handleBulkImportTrips = (importedTrips: BusinessTrip[]) => {
@@ -529,6 +539,7 @@ export default function App() {
       title: 'Impor data SPPD dari Excel',
       details: `Total jadwal SPPD setelah impor: ${importedTrips.length} perjalanan`,
     });
+    toast({ type: 'success', title: `Impor SPPD selesai (${importedTrips.length} agenda tersimpan).` });
   };
 
   // Department Master Handlers (Admin Only)
@@ -548,6 +559,7 @@ export default function App() {
       bidangInisial: newDept.inisial,
       bidangNama: newDept.nama,
     });
+    toast({ type: 'success', title: `Bidang "${newDept.nama}" ditambahkan.` });
   };
 
   const handleUpdateDepartment = (updatedDept: Department) => {
@@ -562,6 +574,7 @@ export default function App() {
       bidangInisial: updatedDept.inisial,
       bidangNama: updatedDept.nama,
     });
+    toast({ type: 'success', title: `Bidang "${updatedDept.nama}" diperbarui.` });
   };
 
   const handleDeleteDepartment = (deptId: string) => {
@@ -575,6 +588,7 @@ export default function App() {
         title: `Menghapus bidang "${target.nama}"`,
         details: `Inisial: ${target.inisial}`,
       });
+      toast({ type: 'info', title: `Bidang "${target.nama}" telah dihapus.` });
     }
   };
 
@@ -592,6 +606,7 @@ export default function App() {
         title: `Memperbarui penanda ${entry.jenis} (${entry.tanggal})`,
         details: entry.keterangan,
       });
+      toast({ type: 'success', title: `Penanda tanggal merah (${entry.tanggal}) diperbarui.` });
     } else {
       const newHoliday: HolidayEntry = {
         ...entry,
@@ -604,6 +619,7 @@ export default function App() {
         title: `Menandai ${entry.jenis} (${entry.tanggal})`,
         details: entry.keterangan,
       });
+      toast({ type: 'success', title: `Penanda ${entry.jenis} (${entry.tanggal}) ditambahkan.` });
     }
   };
 
@@ -618,6 +634,7 @@ export default function App() {
         title: `Menghapus penanda ${target.jenis} (${target.tanggal})`,
         details: target.keterangan,
       });
+      toast({ type: 'info', title: `Penanda tanggal (${target.tanggal}) dihapus.` });
     }
   };
 
@@ -630,6 +647,7 @@ export default function App() {
       title: `Mengunduh backup data (${fileName})`,
       details: `${departments.length} Bidang · ${employees.length} Pegawai · ${trips.length} SPPD · ${holidays.length} Tgl Merah`,
     });
+    toast({ type: 'success', title: `Backup "${fileName}" berhasil diunduh.` });
   };
 
   const handleRestoreBackup = (data: AppBackupPayload['data'], fileName: string) => {
@@ -657,6 +675,7 @@ export default function App() {
     } else {
       setActivityLogs(restoredLogs.slice(0, 500));
     }
+    toast({ type: 'success', title: `Data berhasil dipulihkan dari "${fileName}".` });
   };
 
   // Interactive Calendar Cell Click Handlers
@@ -795,10 +814,10 @@ export default function App() {
                 employees={employees}
               />
 
-              {/* Legend / Info Bar */}
-              <div className="bg-white dark:bg-slate-900 rounded-xl p-3 mb-3 border border-slate-200 dark:border-slate-800 shadow-2xs flex items-center justify-between gap-3 flex-wrap text-xs transition-colors">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Inisial Bidang Pemberi Perintah:</span>
+              {/* Compact Legend / Info Bar */}
+              <div className="bg-white dark:bg-slate-900 rounded-xl px-3.5 py-2 mb-3 border border-slate-200 dark:border-slate-800 shadow-2xs flex items-center justify-between gap-2.5 flex-wrap text-xs transition-colors print:hidden">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-semibold text-slate-600 dark:text-slate-400 mr-0.5">Bidang:</span>
                   {departments.map(dept => (
                     <span
                       key={dept.id}
@@ -811,18 +830,22 @@ export default function App() {
                   ))}
                 </div>
 
-                <div className="flex items-center gap-3 text-slate-700 dark:text-slate-300">
+                <div className="flex items-center gap-3 flex-wrap text-slate-600 dark:text-slate-300">
                   <span className="flex items-center gap-1 text-[11px]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block" />
+                    <span className="w-2 h-2 rounded-full bg-indigo-600 inline-block" />
                     <span>Hari Ini</span>
                   </span>
                   <span className="flex items-center gap-1 text-[11px]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
-                    <span>Libur / Tanggal Merah</span>
+                    <span className="w-2 h-2 rounded-full bg-rose-500 inline-block" />
+                    <span>Libur / Tgl Merah</span>
                   </span>
                   <span className="flex items-center gap-1 text-[11px]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
+                    <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
                     <span>Cuti Bersama</span>
+                  </span>
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 pl-2 border-l border-slate-200 dark:border-slate-700">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+                    <span>Proteksi Anti-Bentrok Aktif</span>
                   </span>
                 </div>
               </div>
@@ -839,6 +862,7 @@ export default function App() {
                 onSelectTrip={handleSelectTrip}
                 onAddTripToDate={handleAddTripToDate}
                 onChangeDate={setCurrentDate}
+                onSwitchToListView={() => setViewMode('list')}
               />
             </main>
           </>
@@ -915,10 +939,10 @@ export default function App() {
         )}
 
         {/* Footer */}
-        <footer className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-3 mt-auto transition-colors">
+        <footer className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-3 mt-auto transition-colors print:hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500 dark:text-slate-400">
             <p>
-              Sistem Pengecekan & Kalender Perjalanan Dinas (SIM-SPPD) • Proteksi Kesalahan Jadwal Harian
+              Sistem Pengecekan & Kalender Perjalanan Dinas (SIM-SPPD) v3.2 • Proteksi Kesalahan Jadwal Harian
             </p>
           </div>
         </footer>

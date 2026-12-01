@@ -22,6 +22,7 @@ import {
 } from '../../utils/excelTripUtils';
 import { checkTripConflicts, formatDateRange } from '../../utils/dateUtils';
 import { getDeptBadgeStyle } from '../../utils/colorUtils';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface TripImportModalProps {
   isOpen: boolean;
@@ -288,6 +289,8 @@ export const TripImportModal: React.FC<TripImportModalProps> = ({
     }
   };
 
+  useEscapeKey(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const validCount = parsedRows.filter(r => r.isValid).length;
@@ -296,7 +299,7 @@ export const TripImportModal: React.FC<TripImportModalProps> = ({
   const conflictCount = parsedRows.filter(r => r.isValid && r.conflicts.length > 0).length;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 print:hidden">
       <div className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-5xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 text-slate-800 dark:text-slate-100">
         {/* Header */}
         <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">

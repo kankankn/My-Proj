@@ -24,6 +24,7 @@ import {
 import { getDatesBetween, NAMA_BULAN } from '../../utils/dateUtils';
 import { getDeptBadgeStyle } from '../../utils/colorUtils';
 import { getAsnBadgeClass } from '../../utils/asnUtils';
+import { useFeedback } from '../UI/FeedbackProvider';
 
 interface LogViewProps {
   logs: ActivityLogEntry[];
@@ -60,6 +61,7 @@ export const LogView: React.FC<LogViewProps> = ({
   onToggleSidebar,
   onClearLogs,
 }) => {
+  const { confirm } = useFeedback();
   const [subTab, setSubTab] = useState<LogSubTab>('workload');
 
   // --- Rekap Beban Tugas State ---
@@ -266,7 +268,7 @@ export const LogView: React.FC<LogViewProps> = ({
   return (
     <div className="flex-1 flex flex-col min-w-0">
       {/* Unified Sticky Header */}
-      <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-xs transition-colors">
+      <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-xs transition-colors print:hidden">
         <div className="max-w-[1760px] mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             {/* Left: Toggle + Icon + Title + Sub-Tab Switcher */}
@@ -276,7 +278,7 @@ export const LogView: React.FC<LogViewProps> = ({
                   <button
                     type="button"
                     onClick={onToggleSidebar}
-                    className="p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 shadow-2xs transition-colors cursor-pointer"
+                    className="p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 shadow-2xs transition-colors cursor-pointer"
                     aria-label="Geser / Tutup Menu Samping"
                     title="Sembunyikan / Tampilkan Menu Samping (Perlebar Layar)"
                   >
@@ -344,8 +346,15 @@ export const LogView: React.FC<LogViewProps> = ({
               {isAdmin && subTab === 'activity' && logs.length > 0 && onClearLogs && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (window.confirm('Yakin ingin menghapus seluruh riwayat log aktivitas?')) {
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: 'Bersihkan Riwayat Log Aktivitas?',
+                      message: 'Seluruh catatan riwayat log aktivitas akan dihapus permanen. Rekap beban tugas pegawai tidak akan terpengaruh.',
+                      confirmLabel: 'Bersihkan Log',
+                      cancelLabel: 'Batal',
+                      variant: 'danger',
+                    });
+                    if (ok) {
                       onClearLogs();
                     }
                   }}
