@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   ActivityLogAction,
   ActivityLogCategory,
@@ -12,12 +12,14 @@ import {
   BusinessTrip,
   Department,
   Employee,
+  ExpenseRegionCategory,
   HolidayEntry,
 } from './types/trip';
 import { 
   INITIAL_DEPARTMENTS, 
   INITIAL_EMPLOYEES, 
-  INITIAL_TRIPS 
+  INITIAL_TRIPS,
+  INITIAL_EXPENSE_STANDARDS,
 } from './data/initialData';
 import { CalendarHeader } from './components/Calendar/CalendarHeader';
 import { CalendarView } from './components/Calendar/CalendarView';
@@ -26,10 +28,7 @@ import { TripFormModal } from './components/Modals/TripFormModal';
 import { DayDetailsModal } from './components/Modals/DayDetailsModal';
 import { TripDetailModal } from './components/Modals/TripDetailModal';
 import { QuickAvailabilityCheckerModal } from './components/Modals/QuickAvailabilityCheckerModal';
-import { EmployeeManagementModal } from './components/Modals/EmployeeManagementModal';
-import { DepartmentManagementModal } from './components/Modals/DepartmentManagementModal';
 import { PrintReportModal } from './components/Modals/PrintReportModal';
-import { EmployeeTripMatrixModal } from './components/Modals/EmployeeTripMatrixModal';
 import { HolidayManagementModal } from './components/Modals/HolidayManagementModal';
 import { BackupRestoreModal, AppBackupPayload } from './components/Modals/BackupRestoreModal';
 import { Sidebar, NavTab } from './components/Sidebar/Sidebar';
@@ -38,17 +37,13 @@ import { DepartmentView } from './components/Views/DepartmentView';
 import { MatrixView } from './components/Views/MatrixView';
 import { OperatorView } from './components/Views/OperatorView';
 import { LogView } from './components/Views/LogView';
+import { StandarBelanjaView } from './components/Views/StandarBelanjaView';
 import { LoginPage } from './components/Auth/LoginPage';
 import { formatDateKey } from './utils/dateUtils';
 import { getDeptBadgeStyle } from './utils/colorUtils';
 import { useFeedback } from './components/UI/FeedbackProvider';
 
 const STORAGE_KEYS = {
-  DEPARTMENTS: 'sim_sppd_departments_v1',
-  EMPLOYEES: 'sim_sppd_employees_v1',
-  TRIPS: 'sim_sppd_trips_v1',
-  HOLIDAYS: 'sim_sppd_holidays_v1',
-  ACTIVITY_LOGS: 'sim_sppd_activity_logs_v1',
   THEME: 'sim_sppd_theme',
 };
 
@@ -92,77 +87,14 @@ export default function App() {
     setTheme(prev => prev === 'dark' ? 'light' : 'dark');
   };
 
-  // 1. Persistent State
-  const [departments, setDepartments] = useState<Department[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.DEPARTMENTS);
-    if (saved) {
-      try { return JSON.parse(saved); } catch (e) { console.error(e); }
-    }
-    return INITIAL_DEPARTMENTS;
-  });
-
-  const [employees, setEmployees] = useState<Employee[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.EMPLOYEES);
-    if (saved) {
-      try { return JSON.parse(saved); } catch (e) { console.error(e); }
-    }
-    return INITIAL_EMPLOYEES;
-  });
-
-  const [trips, setTrips] = useState<BusinessTrip[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.TRIPS);
-    if (saved) {
-      try { return JSON.parse(saved); } catch (e) { console.error(e); }
-    }
-    return INITIAL_TRIPS;
-  });
-
-  const [activityLogs, setActivityLogs] = useState<ActivityLogEntry[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.ACTIVITY_LOGS);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    return [];
-  });
-
-  const [holidays, setHolidays] = useState<HolidayEntry[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.HOLIDAYS);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    return [];
-  });
-
-  // Sync state to LocalStorage
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.DEPARTMENTS, JSON.stringify(departments));
-  }, [departments]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(employees));
-  }, [employees]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.TRIPS, JSON.stringify(trips));
-  }, [trips]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.ACTIVITY_LOGS, JSON.stringify(activityLogs));
-  }, [activityLogs]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.HOLIDAYS, JSON.stringify(holidays));
-  }, [holidays]);
+  // 1. Server-Synced State (hydrated from MySQL / server store after login)
+  const [departments, setDepartments] = useState<Department[]>(INITIAL_DEPARTMENTS);
+  const [employees, setEmployees] = useState<Employee[]>(INITIAL_EMPLOYEES);
+  const [trips, setTrips] = useState<BusinessTrip[]>(INITIAL_TRIPS);
+  const [activityLogs, setActivityLogs] = useState<ActivityLogEntry[]>([]);
+  const [holidays, setHolidays] = useState<HolidayEntry[]>([]);
+  const [expenseStandards, setExpenseStandards] = useState<ExpenseRegionCategory[]>(INITIAL_EXPENSE_STANDARDS);
+  const [isLoadingData, setIsLoadingData] = useState(false);
 
   // 2. Calendar View & Date State
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
@@ -186,10 +118,7 @@ export default function App() {
   const [selectedTrip, setSelectedTrip] = useState<BusinessTrip | null>(null);
 
   const [isCheckerOpen, setIsCheckerOpen] = useState(false);
-  const [isEmployeesOpen, setIsEmployeesOpen] = useState(false);
-  const [isDepartmentsOpen, setIsDepartmentsOpen] = useState(false);
   const [isPrintReportOpen, setIsPrintReportOpen] = useState(false);
-  const [isMatrixModalOpen, setIsMatrixModalOpen] = useState(false);
   const [isHolidayModalOpen, setIsHolidayModalOpen] = useState(false);
   const [isBackupRestoreOpen, setIsBackupRestoreOpen] = useState(false);
 
@@ -269,70 +198,7 @@ export default function App() {
       ? 'dashboard'
       : activeTab;
 
-  const appendActivityLog = (
-    payload: {
-      category: ActivityLogCategory;
-      action: ActivityLogAction;
-      title: string;
-      details?: string;
-      bidangId?: string;
-      bidangInisial?: string;
-      bidangNama?: string;
-    },
-    actorOverride?: AuthUser
-  ) => {
-    const actor = actorOverride || currentUser;
-    if (!actor) return;
-
-    const dept = payload.bidangId
-      ? departments.find((d) => d.id === payload.bidangId)
-      : actor.bidangId
-      ? departments.find((d) => d.id === actor.bidangId)
-      : undefined;
-
-    const entry: ActivityLogEntry = {
-      id: `log-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
-      timestamp: new Date().toISOString(),
-      actorUsername: actor.username,
-      actorDisplayName: actor.displayName || actor.username,
-      actorRole: actor.role,
-      bidangId: payload.bidangId ?? dept?.id ?? actor.bidangId,
-      bidangInisial: payload.bidangInisial ?? dept?.inisial ?? actor.bidangInisial,
-      bidangNama: payload.bidangNama ?? dept?.nama ?? actor.bidangNama,
-      category: payload.category,
-      action: payload.action,
-      title: payload.title,
-      details: payload.details,
-    };
-
-    setActivityLogs((prev) => [entry, ...prev].slice(0, 500));
-  };
-
-  const handleLoginSuccess = (token: string, user: AuthUser) => {
-    lastActivityRef.current = Date.now();
-    setAuthToken(token);
-    setCurrentUser(user);
-    setSessionNotice(null);
-    setActiveTab('dashboard');
-    appendActivityLog(
-      {
-        category: 'auth',
-        action: 'Login',
-        title: `Login berhasil (${user.username})`,
-        details: user.role === 'admin' ? 'Masuk sebagai Administrator' : `Masuk sebagai Operator ${user.bidangInisial || ''}`,
-      },
-      user
-    );
-  };
-
-  const handleLogout = (notice?: string, customTitle?: string) => {
-    if (currentUser) {
-      appendActivityLog({
-        category: 'auth',
-        action: 'Logout',
-        title: customTitle || `Logout akun (${currentUser.username})`,
-      });
-    }
+  const clearSessionState = useCallback((notice?: string) => {
     setAuthToken(null);
     setCurrentUser(null);
     setSessionNotice(notice || null);
@@ -341,16 +207,153 @@ export default function App() {
     setIsDayDetailsOpen(false);
     setIsTripDetailOpen(false);
     setIsCheckerOpen(false);
-    setIsEmployeesOpen(false);
-    setIsDepartmentsOpen(false);
     setIsPrintReportOpen(false);
-    setIsMatrixModalOpen(false);
     setIsHolidayModalOpen(false);
     setIsBackupRestoreOpen(false);
-  };
+  }, []);
+
+  const handleLogout = useCallback(
+    (notice?: string, customTitle?: string) => {
+      if (authToken && currentUser) {
+        fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${authToken}`,
+          },
+          body: JSON.stringify({
+            title: customTitle || `Logout akun (${currentUser.username})`,
+          }),
+        }).catch(() => {
+          // ignore logout audit failures
+        });
+      }
+      clearSessionState(notice);
+    },
+    [authToken, currentUser, clearSessionState]
+  );
 
   const handleLogoutRef = useRef(handleLogout);
   handleLogoutRef.current = handleLogout;
+
+  const apiRequest = useCallback(
+    async <T = Record<string, unknown>>(
+      url: string,
+      options: RequestInit = {}
+    ): Promise<(T & { success: boolean; error?: string }) | null> => {
+      if (!authToken) return null;
+      try {
+        const res = await fetch(url, {
+          ...options,
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${authToken}`,
+            ...(options.headers || {}),
+          },
+        });
+
+        if (res.status === 401) {
+          handleLogoutRef.current('Sesi login telah berakhir. Silakan masuk kembali.');
+          return null;
+        }
+
+        const data = (await res.json()) as T & { success: boolean; error?: string };
+        if (!res.ok || !data.success) {
+          toast({
+            type: 'error',
+            title: data.error || 'Terjadi kesalahan saat menyimpan data ke server.',
+          });
+          return null;
+        }
+        return data;
+      } catch {
+        toast({
+          type: 'error',
+          title: 'Gagal terhubung ke server database. Pastikan server sedang berjalan.',
+        });
+        return null;
+      }
+    },
+    [authToken, toast]
+  );
+
+  const loadBootstrapData = useCallback(
+    async (tokenOverride?: string, showLoader = false) => {
+      const tokenToUse = tokenOverride || authToken;
+      if (!tokenToUse) return;
+      if (showLoader) setIsLoadingData(true);
+      try {
+        const res = await fetch('/api/bootstrap', {
+          headers: { Authorization: `Bearer ${tokenToUse}` },
+        });
+        if (res.status === 401) {
+          handleLogoutRef.current('Sesi login telah berakhir. Silakan masuk kembali.');
+          return;
+        }
+        const data = await res.json();
+        if (res.ok && data.success) {
+          setDepartments(data.departments || []);
+          setEmployees(data.employees || []);
+          setTrips(data.trips || []);
+          setHolidays(data.holidays || []);
+          setExpenseStandards(data.expenseStandards || []);
+          setActivityLogs(data.activityLogs || []);
+        }
+      } catch {
+        toast({
+          type: 'error',
+          title: 'Gagal memuat data dari server database.',
+        });
+      } finally {
+        if (showLoader) setIsLoadingData(false);
+      }
+    },
+    [authToken, toast]
+  );
+
+  useEffect(() => {
+    if (!authToken || !currentUser) return;
+    loadBootstrapData(authToken, true);
+
+    const handleFocusRefresh = () => {
+      if (document.visibilityState === 'visible') {
+        loadBootstrapData(authToken, false);
+      }
+    };
+
+    window.addEventListener('focus', handleFocusRefresh);
+    document.addEventListener('visibilitychange', handleFocusRefresh);
+    return () => {
+      window.removeEventListener('focus', handleFocusRefresh);
+      document.removeEventListener('visibilitychange', handleFocusRefresh);
+    };
+  }, [authToken, currentUser, loadBootstrapData]);
+
+  const appendActivityLog = async (payload: {
+    category: ActivityLogCategory;
+    action: ActivityLogAction;
+    title: string;
+    details?: string;
+    bidangId?: string;
+    bidangInisial?: string;
+    bidangNama?: string;
+  }) => {
+    const data = await apiRequest<{ log?: ActivityLogEntry }>('/api/logs', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (data?.log) {
+      setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
+    }
+  };
+
+  const handleLoginSuccess = (token: string, user: AuthUser) => {
+    lastActivityRef.current = Date.now();
+    setAuthToken(token);
+    setCurrentUser(user);
+    setSessionNotice(null);
+    setActiveTab('dashboard');
+  };
 
   // Auto-logout if no user activity for 1 hour
   useEffect(() => {
@@ -403,279 +406,298 @@ export default function App() {
     };
   }, [currentUser, authToken]);
 
-  // Trip Actions (Enforces Operator Bidang ownership)
-  const handleSaveTrip = (tripData: Omit<BusinessTrip, 'id' | 'createdAt'>, existingId?: string) => {
+  // Trip Actions (Server-synced + Operator Bidang ownership + Server Anti-Bentrok)
+  const handleSaveTrip = async (tripData: Omit<BusinessTrip, 'id' | 'createdAt'>, existingId?: string) => {
     const enforcedBidangId = operatorBidangId || tripData.bidangId;
-    const dept = departments.find((d) => d.id === enforcedBidangId);
+    const payload = { ...tripData, bidangId: enforcedBidangId };
 
     if (existingId) {
-      setTrips(prev => prev.map(t => {
-        if (t.id !== existingId) return t;
-        if (operatorBidangId && t.bidangId !== operatorBidangId) return t;
-        return {
-          ...t,
-          ...tripData,
-          bidangId: enforcedBidangId,
-        };
-      }));
-      appendActivityLog({
-        category: 'sppd',
-        action: 'Ubah',
-        title: `Mengubah SPPD "${tripData.namaKegiatan}"`,
-        details: `No. ${tripData.nomorSurat || '-'} · Tujuan: ${tripData.tujuan} (${tripData.tanggalMulai} s.d. ${tripData.tanggalSelesai}) · ${tripData.karyawanIds.length} pegawai`,
-        bidangId: enforcedBidangId,
-        bidangInisial: dept?.inisial,
-        bidangNama: dept?.nama,
-      });
-      toast({ type: 'success', title: `SPPD "${tripData.namaKegiatan}" berhasil diperbarui.` });
+      const data = await apiRequest<{ trip: BusinessTrip; log?: ActivityLogEntry }>(
+        `/api/trips/${encodeURIComponent(existingId)}`,
+        {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        }
+      );
+      if (!data) return;
+      setTrips((prev) => prev.map((t) => (t.id === existingId ? data.trip : t)));
+      if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
+      toast({ type: 'success', title: `SPPD "${data.trip.namaKegiatan}" berhasil diperbarui.` });
     } else {
-      const newTrip: BusinessTrip = {
-        ...tripData,
-        bidangId: enforcedBidangId,
-        id: `trip-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-        createdAt: new Date().toISOString(),
-      };
-      setTrips(prev => [...prev, newTrip]);
-      appendActivityLog({
-        category: 'sppd',
-        action: 'Tambah',
-        title: `Menambahkan SPPD "${tripData.namaKegiatan}"`,
-        details: `No. ${tripData.nomorSurat || '-'} · Tujuan: ${tripData.tujuan} (${tripData.tanggalMulai} s.d. ${tripData.tanggalSelesai}) · ${tripData.karyawanIds.length} pegawai`,
-        bidangId: enforcedBidangId,
-        bidangInisial: dept?.inisial,
-        bidangNama: dept?.nama,
+      const data = await apiRequest<{ trip: BusinessTrip; log?: ActivityLogEntry }>('/api/trips', {
+        method: 'POST',
+        body: JSON.stringify(payload),
       });
-      toast({ type: 'success', title: `SPPD "${tripData.namaKegiatan}" berhasil disimpan.` });
+      if (!data) return;
+      setTrips((prev) => [...prev, data.trip]);
+      if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
+      toast({ type: 'success', title: `SPPD "${data.trip.namaKegiatan}" berhasil disimpan.` });
     }
   };
 
-  const handleDeleteTrip = (tripId: string) => {
+  const handleDeleteTrip = async (tripId: string) => {
     const targetTrip = trips.find((t) => t.id === tripId);
-    if (targetTrip && (!operatorBidangId || targetTrip.bidangId === operatorBidangId)) {
-      const dept = departments.find((d) => d.id === targetTrip.bidangId);
-      appendActivityLog({
-        category: 'sppd',
-        action: 'Hapus',
-        title: `Menghapus SPPD "${targetTrip.namaKegiatan}"`,
-        details: `No. ${targetTrip.nomorSurat || '-'} · ${targetTrip.tanggalMulai} s.d. ${targetTrip.tanggalSelesai}`,
-        bidangId: targetTrip.bidangId,
-        bidangInisial: dept?.inisial,
-        bidangNama: dept?.nama,
-      });
+    const data = await apiRequest<{ log?: ActivityLogEntry }>(
+      `/api/trips/${encodeURIComponent(tripId)}`,
+      { method: 'DELETE' }
+    );
+    if (!data) return;
+
+    setTrips((prev) => prev.filter((t) => t.id !== tripId));
+    if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
+    if (targetTrip) {
       toast({ type: 'info', title: `SPPD "${targetTrip.namaKegiatan}" telah dihapus.` });
     }
-    setTrips(prev => prev.filter(t => {
-      if (t.id !== tripId) return true;
-      if (operatorBidangId && t.bidangId !== operatorBidangId) return true;
-      return false;
-    }));
   };
 
   // Employee Master Handlers (Admin Only)
-  const handleAddEmployee = (empData: Omit<Employee, 'id'>) => {
+  const handleAddEmployee = async (empData: Omit<Employee, 'id'>) => {
     if (!isAdmin) return;
-    const newEmp: Employee = {
-      ...empData,
-      id: `emp-${Date.now()}`,
-    };
-    setEmployees(prev => [...prev, newEmp]);
-    appendActivityLog({
-      category: 'pegawai',
-      action: 'Tambah',
-      title: `Menambahkan pegawai "${newEmp.nama}"`,
-      details: `NIP. ${newEmp.nip} · ${newEmp.statusAsn || 'PNS'} · ${newEmp.jabatan}`,
-      bidangId: newEmp.bidangId,
+    const data = await apiRequest<{ employee: Employee; log?: ActivityLogEntry }>('/api/employees', {
+      method: 'POST',
+      body: JSON.stringify(empData),
     });
-    toast({ type: 'success', title: `Pegawai "${newEmp.nama}" ditambahkan.` });
+    if (!data) return;
+    setEmployees((prev) => [...prev, data.employee]);
+    if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
+    toast({ type: 'success', title: `Pegawai "${data.employee.nama}" ditambahkan.` });
   };
 
-  const handleUpdateEmployee = (updatedEmp: Employee) => {
+  const handleUpdateEmployee = async (updatedEmp: Employee) => {
     if (!isAdmin) return;
-    setEmployees(prev => prev.map(e => e.id === updatedEmp.id ? updatedEmp : e));
-    appendActivityLog({
-      category: 'pegawai',
-      action: 'Ubah',
-      title: `Memperbarui data pegawai "${updatedEmp.nama}"`,
-      details: `NIP. ${updatedEmp.nip} · ${updatedEmp.statusAsn || 'PNS'}`,
-      bidangId: updatedEmp.bidangId,
-    });
-    toast({ type: 'success', title: `Data pegawai "${updatedEmp.nama}" diperbarui.` });
+    const data = await apiRequest<{ employee: Employee; log?: ActivityLogEntry }>(
+      `/api/employees/${encodeURIComponent(updatedEmp.id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(updatedEmp),
+      }
+    );
+    if (!data) return;
+    setEmployees((prev) => prev.map((e) => (e.id === updatedEmp.id ? data.employee : e)));
+    if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
+    toast({ type: 'success', title: `Data pegawai "${data.employee.nama}" diperbarui.` });
   };
 
-  const handleDeleteEmployee = (empId: string) => {
+  const handleDeleteEmployee = async (empId: string) => {
     if (!isAdmin) return;
     const target = employees.find((e) => e.id === empId);
-    setEmployees(prev => prev.filter(e => e.id !== empId));
+    const data = await apiRequest<{ log?: ActivityLogEntry }>(
+      `/api/employees/${encodeURIComponent(empId)}`,
+      { method: 'DELETE' }
+    );
+    if (!data) return;
+    setEmployees((prev) => prev.filter((e) => e.id !== empId));
+    if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
     if (target) {
-      appendActivityLog({
-        category: 'pegawai',
-        action: 'Hapus',
-        title: `Menghapus pegawai "${target.nama}"`,
-        details: `NIP. ${target.nip}`,
-        bidangId: target.bidangId,
-      });
       toast({ type: 'info', title: `Pegawai "${target.nama}" telah dihapus.` });
     }
   };
 
-  const handleBulkImportEmployees = (importedEmployees: Employee[]) => {
+  const handleBulkImportEmployees = async (importedEmployees: Employee[]) => {
     if (!isAdmin) return;
-    setEmployees(importedEmployees);
-    appendActivityLog({
-      category: 'pegawai',
-      action: 'Impor',
-      title: 'Impor data pegawai dari Excel',
-      details: `Total data pegawai setelah impor: ${importedEmployees.length} orang`,
-    });
-    toast({ type: 'success', title: `Data pegawai diperbarui (${importedEmployees.length} pegawai).` });
+    const data = await apiRequest<{ employees: Employee[]; log?: ActivityLogEntry }>(
+      '/api/employees/bulk',
+      {
+        method: 'POST',
+        body: JSON.stringify({ employees: importedEmployees }),
+      }
+    );
+    if (!data) return;
+    setEmployees(data.employees);
+    if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
+    toast({ type: 'success', title: `Data pegawai diperbarui (${data.employees.length} pegawai).` });
   };
 
-  const handleBulkImportTrips = (importedTrips: BusinessTrip[]) => {
+  const handleBulkImportTrips = async (importedTrips: BusinessTrip[]) => {
     if (!isAdmin) return;
-    setTrips(importedTrips);
-    appendActivityLog({
-      category: 'sppd',
-      action: 'Impor',
-      title: 'Impor data SPPD dari Excel',
-      details: `Total jadwal SPPD setelah impor: ${importedTrips.length} perjalanan`,
-    });
-    toast({ type: 'success', title: `Impor SPPD selesai (${importedTrips.length} agenda tersimpan).` });
+    const data = await apiRequest<{ trips: BusinessTrip[]; log?: ActivityLogEntry }>(
+      '/api/trips/bulk',
+      {
+        method: 'POST',
+        body: JSON.stringify({ trips: importedTrips }),
+      }
+    );
+    if (!data) return;
+    setTrips(data.trips);
+    if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
+    toast({ type: 'success', title: `Impor SPPD selesai (${data.trips.length} agenda tersimpan).` });
   };
 
   // Department Master Handlers (Admin Only)
-  const handleAddDepartment = (deptData: Omit<Department, 'id'>) => {
+  const handleAddDepartment = async (deptData: Omit<Department, 'id'>) => {
     if (!isAdmin) return;
-    const newDept: Department = {
-      ...deptData,
-      id: `dept-${Date.now()}`,
-    };
-    setDepartments(prev => [...prev, newDept]);
-    appendActivityLog({
-      category: 'bidang',
-      action: 'Tambah',
-      title: `Menambahkan bidang "${newDept.nama}"`,
-      details: `Inisial: ${newDept.inisial}`,
-      bidangId: newDept.id,
-      bidangInisial: newDept.inisial,
-      bidangNama: newDept.nama,
-    });
-    toast({ type: 'success', title: `Bidang "${newDept.nama}" ditambahkan.` });
+    const data = await apiRequest<{ department: Department; log?: ActivityLogEntry }>(
+      '/api/departments',
+      {
+        method: 'POST',
+        body: JSON.stringify(deptData),
+      }
+    );
+    if (!data) return;
+    setDepartments((prev) => [...prev, data.department]);
+    if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
+    toast({ type: 'success', title: `Bidang "${data.department.nama}" ditambahkan.` });
   };
 
-  const handleUpdateDepartment = (updatedDept: Department) => {
+  const handleUpdateDepartment = async (updatedDept: Department) => {
     if (!isAdmin) return;
-    setDepartments(prev => prev.map(d => d.id === updatedDept.id ? updatedDept : d));
-    appendActivityLog({
-      category: 'bidang',
-      action: 'Ubah',
-      title: `Memperbarui bidang "${updatedDept.nama}"`,
-      details: `Inisial: ${updatedDept.inisial}`,
-      bidangId: updatedDept.id,
-      bidangInisial: updatedDept.inisial,
-      bidangNama: updatedDept.nama,
-    });
-    toast({ type: 'success', title: `Bidang "${updatedDept.nama}" diperbarui.` });
+    const data = await apiRequest<{ department: Department; log?: ActivityLogEntry }>(
+      `/api/departments/${encodeURIComponent(updatedDept.id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(updatedDept),
+      }
+    );
+    if (!data) return;
+    setDepartments((prev) => prev.map((d) => (d.id === updatedDept.id ? data.department : d)));
+    if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
+    toast({ type: 'success', title: `Bidang "${data.department.nama}" diperbarui.` });
   };
 
-  const handleDeleteDepartment = (deptId: string) => {
+  const handleDeleteDepartment = async (deptId: string) => {
     if (!isAdmin) return;
     const target = departments.find((d) => d.id === deptId);
-    setDepartments(prev => prev.filter(d => d.id !== deptId));
+    const data = await apiRequest<{ log?: ActivityLogEntry }>(
+      `/api/departments/${encodeURIComponent(deptId)}`,
+      { method: 'DELETE' }
+    );
+    if (!data) return;
+    setDepartments((prev) => prev.filter((d) => d.id !== deptId));
+    if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
     if (target) {
-      appendActivityLog({
-        category: 'bidang',
-        action: 'Hapus',
-        title: `Menghapus bidang "${target.nama}"`,
-        details: `Inisial: ${target.inisial}`,
-      });
       toast({ type: 'info', title: `Bidang "${target.nama}" telah dihapus.` });
     }
   };
 
   // Holiday Management Handlers (Admin Only)
-  const handleSaveHoliday = (entry: Omit<HolidayEntry, 'id'>) => {
+  const handleSaveHoliday = async (entry: Omit<HolidayEntry, 'id'>) => {
     if (!isAdmin) return;
-    const existing = holidays.find((h) => h.tanggal === entry.tanggal);
-    if (existing) {
+    const data = await apiRequest<{ holiday: HolidayEntry; updated: boolean; log?: ActivityLogEntry }>(
+      '/api/holidays',
+      {
+        method: 'POST',
+        body: JSON.stringify(entry),
+      }
+    );
+    if (!data) return;
+
+    if (data.updated) {
       setHolidays((prev) =>
-        prev.map((h) => (h.tanggal === entry.tanggal ? { ...h, ...entry } : h))
+        prev.map((h) => (h.tanggal === data.holiday.tanggal ? data.holiday : h))
       );
-      appendActivityLog({
-        category: 'libur',
-        action: 'Ubah',
-        title: `Memperbarui penanda ${entry.jenis} (${entry.tanggal})`,
-        details: entry.keterangan,
-      });
-      toast({ type: 'success', title: `Penanda tanggal merah (${entry.tanggal}) diperbarui.` });
+      toast({ type: 'success', title: `Penanda tanggal merah (${data.holiday.tanggal}) diperbarui.` });
     } else {
-      const newHoliday: HolidayEntry = {
-        ...entry,
-        id: `hol-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      };
-      setHolidays((prev) => [...prev, newHoliday]);
-      appendActivityLog({
-        category: 'libur',
-        action: 'Tambah',
-        title: `Menandai ${entry.jenis} (${entry.tanggal})`,
-        details: entry.keterangan,
-      });
-      toast({ type: 'success', title: `Penanda ${entry.jenis} (${entry.tanggal}) ditambahkan.` });
+      setHolidays((prev) => [...prev, data.holiday]);
+      toast({ type: 'success', title: `Penanda tanggal merah (${data.holiday.tanggal}) ditambahkan.` });
     }
+    if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
   };
 
-  const handleDeleteHoliday = (id: string) => {
+  const handleDeleteHoliday = async (id: string) => {
     if (!isAdmin) return;
     const target = holidays.find((h) => h.id === id);
+    const data = await apiRequest<{ log?: ActivityLogEntry }>(
+      `/api/holidays/${encodeURIComponent(id)}`,
+      { method: 'DELETE' }
+    );
+    if (!data) return;
     setHolidays((prev) => prev.filter((h) => h.id !== id));
+    if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
     if (target) {
-      appendActivityLog({
-        category: 'libur',
-        action: 'Hapus',
-        title: `Menghapus penanda ${target.jenis} (${target.tanggal})`,
-        details: target.keterangan,
-      });
       toast({ type: 'info', title: `Penanda tanggal (${target.tanggal}) dihapus.` });
     }
   };
 
-  // Backup & Restore Handlers (Admin Only)
-  const handleRecordBackup = (fileName: string) => {
+  // Standar Belanja Handlers (Admin Only)
+  const handleAddExpenseStandard = async (item: Omit<ExpenseRegionCategory, 'id' | 'updatedAt'>) => {
     if (!isAdmin) return;
-    appendActivityLog({
+    const data = await apiRequest<{ standard: ExpenseRegionCategory; log?: ActivityLogEntry }>(
+      '/api/expense-standards',
+      {
+        method: 'POST',
+        body: JSON.stringify(item),
+      }
+    );
+    if (!data) return;
+    setExpenseStandards((prev) => [...prev, data.standard]);
+    if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
+    toast({ type: 'success', title: `Kategori wilayah "${data.standard.namaWilayah}" ditambahkan.` });
+  };
+
+  const handleUpdateExpenseStandard = async (updatedItem: ExpenseRegionCategory) => {
+    if (!isAdmin) return;
+    const data = await apiRequest<{ standard: ExpenseRegionCategory; log?: ActivityLogEntry }>(
+      `/api/expense-standards/${encodeURIComponent(updatedItem.id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(updatedItem),
+      }
+    );
+    if (!data) return;
+    setExpenseStandards((prev) =>
+      prev.map((item) => (item.id === updatedItem.id ? data.standard : item))
+    );
+    if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
+    toast({ type: 'success', title: `Kategori wilayah "${data.standard.namaWilayah}" diperbarui.` });
+  };
+
+  const handleDeleteExpenseStandard = async (id: string) => {
+    if (!isAdmin) return;
+    const target = expenseStandards.find((item) => item.id === id);
+    const data = await apiRequest<{ log?: ActivityLogEntry }>(
+      `/api/expense-standards/${encodeURIComponent(id)}`,
+      { method: 'DELETE' }
+    );
+    if (!data) return;
+    setExpenseStandards((prev) => prev.filter((item) => item.id !== id));
+    if (data.log) setActivityLogs((prev) => [data.log!, ...prev].slice(0, 500));
+    if (target) {
+      toast({ type: 'info', title: `Kategori wilayah "${target.namaWilayah}" telah dihapus.` });
+    }
+  };
+
+  // Backup & Restore Handlers (Admin Only)
+  const handleRecordBackup = async (fileName: string) => {
+    if (!isAdmin) return;
+    await appendActivityLog({
       category: 'sistem',
       action: 'Backup',
       title: `Mengunduh backup data (${fileName})`,
-      details: `${departments.length} Bidang · ${employees.length} Pegawai · ${trips.length} SPPD · ${holidays.length} Tgl Merah`,
+      details: `${departments.length} Bidang · ${employees.length} Pegawai · ${trips.length} SPPD · ${holidays.length} Tgl Merah · ${expenseStandards.length} Standar Belanja`,
     });
     toast({ type: 'success', title: `Backup "${fileName}" berhasil diunduh.` });
   };
 
-  const handleRestoreBackup = (data: AppBackupPayload['data'], fileName: string) => {
+  const handleRestoreBackup = async (payloadData: AppBackupPayload['data'], fileName: string) => {
     if (!isAdmin) return;
-    setDepartments(data.departments);
-    setEmployees(data.employees);
-    setTrips(data.trips);
-    setHolidays(data.holidays || []);
+    const data = await apiRequest<{
+      departments: Department[];
+      employees: Employee[];
+      trips: BusinessTrip[];
+      holidays: HolidayEntry[];
+      expenseStandards: ExpenseRegionCategory[];
+      activityLogs: ActivityLogEntry[];
+    }>('/api/backup/restore', {
+      method: 'POST',
+      body: JSON.stringify({ data: payloadData, fileName }),
+    });
+    if (!data) return;
 
-    const restoredLogs = Array.isArray(data.activityLogs) ? data.activityLogs : [];
-    const actor = currentUser;
-    if (actor) {
-      const restoreLog: ActivityLogEntry = {
-        id: `log-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
-        timestamp: new Date().toISOString(),
-        actorUsername: actor.username,
-        actorDisplayName: actor.displayName || actor.username,
-        actorRole: actor.role,
-        category: 'sistem',
-        action: 'Restore',
-        title: `Memulihkan data dari backup (${fileName})`,
-        details: `${data.departments.length} Bidang · ${data.employees.length} Pegawai · ${data.trips.length} SPPD · ${data.holidays.length} Tgl Merah`,
-      };
-      setActivityLogs([restoreLog, ...restoredLogs].slice(0, 500));
-    } else {
-      setActivityLogs(restoredLogs.slice(0, 500));
-    }
+    setDepartments(data.departments || []);
+    setEmployees(data.employees || []);
+    setTrips(data.trips || []);
+    setHolidays(data.holidays || []);
+    setExpenseStandards(data.expenseStandards || []);
+    setActivityLogs(data.activityLogs || []);
     toast({ type: 'success', title: `Data berhasil dipulihkan dari "${fileName}".` });
+  };
+
+  const handleClearLogs = async () => {
+    if (!isAdmin) return;
+    const data = await apiRequest('/api/logs', { method: 'DELETE' });
+    if (!data) return;
+    setActivityLogs([]);
+    toast({ type: 'info', title: 'Riwayat log aktivitas telah dibersihkan.' });
   };
 
   // Interactive Calendar Cell Click Handlers
@@ -707,26 +729,6 @@ export default function App() {
     setIsTripFormOpen(true);
   };
 
-  const asnCounts = useMemo(() => {
-    let PNS = 0;
-    let PPPK = 0;
-    let PPPK_PW = 0;
-    let NON_ASN = 0;
-    for (const e of employees) {
-      const s = e.statusAsn || 'PNS';
-      if (s === 'PNS') PNS++;
-      else if (s === 'PPPK') PPPK++;
-      else if (s === 'PPPK PW') PPPK_PW++;
-      else if (s === 'Non ASN/Lainnya') NON_ASN++;
-    }
-    return {
-      PNS,
-      PPPK,
-      'PPPK PW': PPPK_PW,
-      'Non ASN/Lainnya': NON_ASN,
-    } as Record<'PNS' | 'PPPK' | 'PPPK PW' | 'Non ASN/Lainnya', number>;
-  }, [employees]);
-
   if (!currentUser || !authToken) {
     return (
       <LoginPage
@@ -735,6 +737,20 @@ export default function App() {
         sessionNotice={sessionNotice}
         onLoginSuccess={handleLoginSuccess}
       />
+    );
+  }
+
+  if (isLoadingData) {
+    return (
+      <div className="min-h-screen bg-slate-100/70 dark:bg-slate-950 flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-10 h-10 rounded-full border-3 border-indigo-200 border-t-indigo-600 animate-spin mb-3" />
+        <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+          Memuat data dari server database...
+        </p>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          Menyinkronkan jadwal perjalanan dinas, pegawai, dan standar belanja
+        </p>
+      </div>
     );
   }
 
@@ -759,12 +775,12 @@ export default function App() {
         onLogout={() => handleLogout()}
         theme={theme}
         onToggleTheme={handleToggleTheme}
-        asnCounts={asnCounts}
         logCount={
           isAdmin
             ? activityLogs.length
             : activityLogs.filter((l) => l.actorUsername === currentUser.username).length
         }
+        expenseStandardCount={expenseStandards.length}
         onOpenBackupRestore={isAdmin ? () => setIsBackupRestoreOpen(true) : undefined}
       />
 
@@ -779,6 +795,7 @@ export default function App() {
               onPrevMonth={handlePrevMonth}
               onNextMonth={handleNextMonth}
               onToday={handleToday}
+              onSelectDate={setCurrentDate}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
               selectedBidangId={selectedBidangId}
@@ -797,7 +814,6 @@ export default function App() {
                 setIsTripFormOpen(true);
               }}
               onOpenCheckerModal={() => setIsCheckerOpen(true)}
-              onOpenMatrixModal={() => setActiveTab('matriks')}
               onPrintReport={() => setIsPrintReportOpen(true)}
               onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
               isAdmin={isAdmin}
@@ -839,10 +855,6 @@ export default function App() {
                     <span className="w-2 h-2 rounded-full bg-rose-500 inline-block" />
                     <span>Libur / Tgl Merah</span>
                   </span>
-                  <span className="flex items-center gap-1 text-[11px]">
-                    <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
-                    <span>Cuti Bersama</span>
-                  </span>
                   <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 pl-2 border-l border-slate-200 dark:border-slate-700">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
                     <span>Proteksi Anti-Bentrok Aktif</span>
@@ -883,6 +895,18 @@ export default function App() {
           />
         )}
 
+        {/* View 2b: STANDAR BELANJA (Admin Input / Operator Read-Only) */}
+        {effectiveTab === 'standar-belanja' && (
+          <StandarBelanjaView
+            standards={expenseStandards}
+            isAdmin={isAdmin}
+            onAddStandard={handleAddExpenseStandard}
+            onUpdateStandard={handleUpdateExpenseStandard}
+            onDeleteStandard={handleDeleteExpenseStandard}
+            onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
+          />
+        )}
+
         {/* View 3: LOG AKTIVITAS & BEBAN TUGAS */}
         {effectiveTab === 'log' && (
           <LogView
@@ -893,7 +917,7 @@ export default function App() {
             isAdmin={isAdmin}
             currentUsername={currentUser.username}
             onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
-            onClearLogs={() => setActivityLogs([])}
+            onClearLogs={handleClearLogs}
           />
         )}
 
@@ -942,7 +966,7 @@ export default function App() {
         <footer className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-3 mt-auto transition-colors print:hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500 dark:text-slate-400">
             <p>
-              Sistem Pengecekan & Kalender Perjalanan Dinas (SIM-SPPD) v3.2 • Proteksi Kesalahan Jadwal Harian
+              Sistem Pengecekan & Kalender Perjalanan Dinas (SIM-SPPD) v0.1 • Proteksi Kesalahan Jadwal Harian
             </p>
           </div>
         </footer>
@@ -1002,35 +1026,7 @@ export default function App() {
         onSelectTrip={handleSelectTrip}
       />
 
-      {/* 5. Master Data Pegawai Management (Admin Only) */}
-      {isAdmin && (
-        <EmployeeManagementModal
-          isOpen={isEmployeesOpen}
-          onClose={() => setIsEmployeesOpen(false)}
-          employees={employees}
-          departments={departments}
-          allTrips={trips}
-          onAddEmployee={handleAddEmployee}
-          onUpdateEmployee={handleUpdateEmployee}
-          onDeleteEmployee={handleDeleteEmployee}
-          onBulkImportEmployees={handleBulkImportEmployees}
-        />
-      )}
-
-      {/* 6. Master Data Bidang / Inisial Management (Admin Only) */}
-      {isAdmin && (
-        <DepartmentManagementModal
-          isOpen={isDepartmentsOpen}
-          onClose={() => setIsDepartmentsOpen(false)}
-          departments={departments}
-          allTrips={trips}
-          onAddDepartment={handleAddDepartment}
-          onUpdateDepartment={handleUpdateDepartment}
-          onDeleteDepartment={handleDeleteDepartment}
-        />
-      )}
-
-      {/* 7. Printable Monthly Recap Modal */}
+      {/* 5. Printable Monthly Recap Modal */}
       <PrintReportModal
         isOpen={isPrintReportOpen}
         onClose={() => setIsPrintReportOpen(false)}
@@ -1040,18 +1036,7 @@ export default function App() {
         employees={employees}
       />
 
-      {/* 8. Excel Employee Duty Matrix Modal */}
-      <EmployeeTripMatrixModal
-        isOpen={isMatrixModalOpen}
-        onClose={() => setIsMatrixModalOpen(false)}
-        trips={trips}
-        departments={departments}
-        employees={employees}
-        initialDate={currentDate}
-        onSelectTrip={handleSelectTrip}
-      />
-
-      {/* 9. Admin Only: Penanda Tanggal Merah & Cuti Bersama */}
+      {/* 6. Admin Only: Penanda Tanggal Merah */}
       {isAdmin && (
         <HolidayManagementModal
           isOpen={isHolidayModalOpen}
@@ -1072,6 +1057,7 @@ export default function App() {
           trips={trips}
           holidays={holidays}
           activityLogs={activityLogs}
+          expenseStandards={expenseStandards}
           onRestoreBackup={handleRestoreBackup}
           onRecordBackup={handleRecordBackup}
         />

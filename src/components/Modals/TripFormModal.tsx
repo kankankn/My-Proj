@@ -498,7 +498,7 @@ export const TripFormModal: React.FC<TripFormModalProps> = ({
                     <div className="mt-2 p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-[11px] text-rose-800 dark:text-rose-200 flex items-start gap-2">
                       <CalendarOff className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                       <div>
-                        <span className="font-bold">Catatan Tanggal Merah / Cuti Bersama:</span>{' '}
+                        <span className="font-bold">Catatan Tanggal Merah:</span>{' '}
                         {overlappingHolidays
                           .map((h) => `${formatIndonesianDate(h.tanggal)} (${h.keterangan})`)
                           .join(', ')}

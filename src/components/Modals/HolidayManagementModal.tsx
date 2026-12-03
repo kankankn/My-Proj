@@ -8,7 +8,7 @@ import {
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
-import { HolidayEntry, HolidayType } from '../../types/trip';
+import { HolidayEntry } from '../../types/trip';
 import { formatIndonesianDate, formatDateKey } from '../../utils/dateUtils';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 
@@ -30,7 +30,6 @@ export const HolidayManagementModal: React.FC<HolidayManagementModalProps> = ({
   onDeleteHoliday,
 }) => {
   const [tanggal, setTanggal] = useState(initialDate || formatDateKey(new Date()));
-  const [jenis, setJenis] = useState<HolidayType>('Libur Nasional');
   const [keterangan, setKeterangan] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterYear, setFilterYear] = useState<string>('ALL');
@@ -54,7 +53,6 @@ export const HolidayManagementModal: React.FC<HolidayManagementModalProps> = ({
           const q = searchQuery.toLowerCase();
           return (
             h.keterangan.toLowerCase().includes(q) ||
-            h.jenis.toLowerCase().includes(q) ||
             h.tanggal.includes(q)
           );
         }
@@ -76,7 +74,7 @@ export const HolidayManagementModal: React.FC<HolidayManagementModalProps> = ({
 
     onSaveHoliday({
       tanggal,
-      jenis,
+      jenis: 'Libur Nasional',
       keterangan: keterangan.trim(),
     });
 
@@ -99,7 +97,7 @@ export const HolidayManagementModal: React.FC<HolidayManagementModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Penanda Tanggal Merah &amp; Cuti Bersama
+                Penanda Tanggal Merah
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Khusus Administrator · Tampil di Kalender, Matriks SPPD, dan peringatan form tugas
@@ -143,7 +141,7 @@ export const HolidayManagementModal: React.FC<HolidayManagementModalProps> = ({
               Tambah / Perbarui Penanda Hari Libur
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   Tanggal <span className="text-rose-500">*</span>
@@ -155,20 +153,6 @@ export const HolidayManagementModal: React.FC<HolidayManagementModalProps> = ({
                   onChange={(e) => setTanggal(e.target.value)}
                   className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-rose-500/30"
                 />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Kategori <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={jenis}
-                  onChange={(e) => setJenis(e.target.value as HolidayType)}
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-rose-500/30 font-medium"
-                >
-                  <option value="Libur Nasional">Libur Nasional (Tanggal Merah)</option>
-                  <option value="Cuti Bersama">Cuti Bersama</option>
-                </select>
               </div>
 
               <div>
@@ -228,7 +212,7 @@ export const HolidayManagementModal: React.FC<HolidayManagementModalProps> = ({
           <div className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
             {filteredHolidays.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-400 dark:text-slate-500">
-                Belum ada penanda tanggal merah / cuti bersama yang ditambahkan.
+                Belum ada penanda tanggal merah yang ditambahkan.
               </div>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-64 overflow-y-auto">
@@ -242,14 +226,8 @@ export const HolidayManagementModal: React.FC<HolidayManagementModalProps> = ({
                         <span className="font-mono text-xs font-bold text-slate-900 dark:text-white tabular-nums">
                           {formatIndonesianDate(h.tanggal, true)}
                         </span>
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                            h.jenis === 'Libur Nasional'
-                              ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
-                              : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                          }`}
-                        >
-                          {h.jenis}
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded border bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800">
+                          Tanggal Merah
                         </span>
                       </div>
                       <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 truncate">
@@ -275,7 +253,7 @@ export const HolidayManagementModal: React.FC<HolidayManagementModalProps> = ({
         {/* Footer */}
         <div className="px-6 py-3 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-            Total {holidays.length} tanggal merah / cuti bersama tersimpan
+            Total {holidays.length} tanggal merah tersimpan
           </span>
           <button
             type="button"

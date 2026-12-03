@@ -14,6 +14,7 @@ import {
   BusinessTrip,
   Department,
   Employee,
+  ExpenseRegionCategory,
   HolidayEntry,
 } from '../../types/trip';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
@@ -28,6 +29,7 @@ export interface AppBackupPayload {
     trips: BusinessTrip[];
     holidays: HolidayEntry[];
     activityLogs: ActivityLogEntry[];
+    expenseStandards?: ExpenseRegionCategory[];
   };
 }
 
@@ -39,6 +41,7 @@ interface BackupRestoreModalProps {
   trips: BusinessTrip[];
   holidays: HolidayEntry[];
   activityLogs: ActivityLogEntry[];
+  expenseStandards?: ExpenseRegionCategory[];
   onRestoreBackup: (data: AppBackupPayload['data'], fileName: string) => void;
   onRecordBackup: (fileName: string) => void;
 }
@@ -51,6 +54,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   trips,
   holidays,
   activityLogs,
+  expenseStandards = [],
   onRestoreBackup,
   onRecordBackup,
 }) => {
@@ -83,6 +87,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
         trips,
         holidays,
         activityLogs,
+        expenseStandards,
       },
     };
 
@@ -141,6 +146,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
             trips: source.trips,
             holidays: Array.isArray(source.holidays) ? source.holidays : [],
             activityLogs: Array.isArray(source.activityLogs) ? source.activityLogs : [],
+            expenseStandards: Array.isArray(source.expenseStandards) ? source.expenseStandards : undefined,
           },
         });
       } catch {

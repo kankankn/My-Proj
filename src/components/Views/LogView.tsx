@@ -48,6 +48,7 @@ const CATEGORY_LABELS: Record<ActivityLogCategory, string> = {
   operator: 'Operator',
   auth: 'Autentikasi',
   libur: 'Tanggal Merah',
+  'standar-belanja': 'Standar Belanja',
   sistem: 'Sistem / Backup',
 };
 
@@ -667,6 +668,7 @@ export const LogView: React.FC<LogViewProps> = ({
                     <option value="bidang">Bidang</option>
                     <option value="operator">Operator</option>
                     <option value="libur">Tanggal Merah</option>
+                    <option value="standar-belanja">Standar Belanja</option>
                     <option value="sistem">Sistem / Backup</option>
                     <option value="auth">Autentikasi</option>
                   </select>

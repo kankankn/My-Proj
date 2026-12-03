@@ -70,7 +70,7 @@ export interface OperatorAccount extends AuthUser {
   updatedAt?: string;
 }
 
-export type ActivityLogCategory = 'sppd' | 'pegawai' | 'bidang' | 'operator' | 'auth' | 'libur' | 'sistem';
+export type ActivityLogCategory = 'sppd' | 'pegawai' | 'bidang' | 'operator' | 'auth' | 'libur' | 'standar-belanja' | 'sistem';
 export type ActivityLogAction = 'Tambah' | 'Ubah' | 'Hapus' | 'Impor' | 'Login' | 'Logout' | 'Backup' | 'Restore';
 
 export interface ActivityLogEntry {
@@ -95,4 +95,19 @@ export interface HolidayEntry {
   tanggal: string; // YYYY-MM-DD
   keterangan: string;
   jenis: HolidayType;
+}
+
+export type ExpenseScope = 'dalam-daerah' | 'luar-daerah';
+
+export interface ExpenseRegionCategory {
+  id: string;
+  scope: ExpenseScope;
+  kodeWilayah?: string;
+  namaWilayah: string;
+  daftarLokasi: string[];
+  tarifAsn: number; // PNS, PPPK, PPPK PW
+  tarifNonAsn: number; // Non ASN/Lainnya
+  satuan: 'OH' | 'Perjalanan';
+  keterangan?: string;
+  updatedAt?: string;
 }

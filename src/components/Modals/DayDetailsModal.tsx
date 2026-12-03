@@ -11,7 +11,7 @@ import {
   CalendarOff,
   Trash2
 } from 'lucide-react';
-import { BusinessTrip, Department, Employee, HolidayEntry, HolidayType } from '../../types/trip';
+import { BusinessTrip, Department, Employee, HolidayEntry } from '../../types/trip';
 import { formatIndonesianDate, getDatesBetween } from '../../utils/dateUtils';
 import { getDeptBadgeStyle } from '../../utils/colorUtils';
 import { getAsnBadgeClass } from '../../utils/asnUtils';
@@ -47,7 +47,6 @@ export const DayDetailsModal: React.FC<DayDetailsModalProps> = ({
   onAddTripToDate,
 }) => {
   const [showQuickHolidayForm, setShowQuickHolidayForm] = React.useState(false);
-  const [quickJenis, setQuickJenis] = React.useState<HolidayType>('Libur Nasional');
   const [quickKeterangan, setQuickKeterangan] = React.useState('');
 
   useEscapeKey(isOpen, onClose);
@@ -55,7 +54,6 @@ export const DayDetailsModal: React.FC<DayDetailsModalProps> = ({
   React.useEffect(() => {
     setShowQuickHolidayForm(false);
     setQuickKeterangan(holiday?.keterangan || '');
-    setQuickJenis(holiday?.jenis || 'Libur Nasional');
   }, [dateKey, holiday, isOpen]);
 
   if (!isOpen || !dateKey) return null;
@@ -119,17 +117,11 @@ export const DayDetailsModal: React.FC<DayDetailsModalProps> = ({
 
           {/* Holiday Banner or Admin Quick Marker */}
           {holiday ? (
-            <div
-              className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
-                holiday.jenis === 'Libur Nasional'
-                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
-                  : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200'
-              }`}
-            >
+            <div className="p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200">
               <div className="flex items-center gap-2">
                 <CalendarOff className="w-4 h-4 shrink-0" />
                 <div>
-                  <span className="font-bold">{holiday.jenis}:</span>{' '}
+                  <span className="font-bold">Tanggal Merah:</span>{' '}
                   <span>{holiday.keterangan}</span>
                 </div>
               </div>
@@ -150,7 +142,7 @@ export const DayDetailsModal: React.FC<DayDetailsModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-rose-800 dark:text-rose-200 flex items-center gap-1.5">
                     <CalendarOff className="w-3.5 h-3.5" />
-                    Tandai Tanggal Merah / Cuti Bersama
+                    Tandai Tanggal Merah
                   </span>
                   <button
                     type="button"
@@ -161,19 +153,11 @@ export const DayDetailsModal: React.FC<DayDetailsModalProps> = ({
                   </button>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2">
-                  <select
-                    value={quickJenis}
-                    onChange={(e) => setQuickJenis(e.target.value as HolidayType)}
-                    className="text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
-                  >
-                    <option value="Libur Nasional">Libur Nasional</option>
-                    <option value="Cuti Bersama">Cuti Bersama</option>
-                  </select>
                   <input
                     type="text"
                     value={quickKeterangan}
                     onChange={(e) => setQuickKeterangan(e.target.value)}
-                    placeholder="Keterangan libur (mis. Cuti Bersama Lebaran)"
+                    placeholder="Keterangan libur (mis. Hari Kemerdekaan RI)"
                     className="flex-1 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
                   />
                   <button
@@ -182,7 +166,7 @@ export const DayDetailsModal: React.FC<DayDetailsModalProps> = ({
                       if (!quickKeterangan.trim()) return;
                       onSaveHoliday({
                         tanggal: dateKey,
-                        jenis: quickJenis,
+                        jenis: 'Libur Nasional',
                         keterangan: quickKeterangan.trim(),
                       });
                       setShowQuickHolidayForm(false);
@@ -201,7 +185,7 @@ export const DayDetailsModal: React.FC<DayDetailsModalProps> = ({
                   className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg hover:bg-rose-100 transition-colors cursor-pointer"
                 >
                   <CalendarOff className="w-3.5 h-3.5" />
-                  <span>Tandai sebagai Tanggal Merah / Cuti Bersama</span>
+                  <span>Tandai sebagai Tanggal Merah</span>
                 </button>
               </div>
             )

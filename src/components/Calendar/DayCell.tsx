@@ -66,9 +66,7 @@ export const DayCell: React.FC<DayCellProps> = React.memo(({
       className={`group relative min-h-[120px] sm:min-h-[136px] p-2 border-b border-r border-slate-200 dark:border-slate-800 transition-colors flex flex-col justify-between cursor-pointer select-none ${
         cell.isCurrentMonth
           ? isHoliday
-            ? holiday?.jenis === 'Cuti Bersama'
-              ? 'bg-amber-50/45 dark:bg-amber-950/20 hover:bg-amber-50/80 dark:hover:bg-amber-950/30'
-              : 'bg-rose-50/55 dark:bg-rose-950/25 hover:bg-rose-50/90 dark:hover:bg-rose-950/35'
+            ? 'bg-rose-50/55 dark:bg-rose-950/25 hover:bg-rose-50/90 dark:hover:bg-rose-950/35'
             : cell.isWeekend
             ? 'bg-slate-50/60 dark:bg-slate-900/50 hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
             : 'bg-white dark:bg-slate-900 hover:bg-slate-50/80 dark:hover:bg-slate-800/60'
@@ -127,17 +125,12 @@ export const DayCell: React.FC<DayCellProps> = React.memo(({
           </button>
         </div>
 
-        {/* Holiday / Cuti Bersama marker */}
+        {/* Holiday / Tanggal Merah marker */}
         {holiday && (
           <div
-            title={`${holiday.jenis}: ${holiday.keterangan}`}
-            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold truncate border ${
-              holiday.jenis === 'Libur Nasional'
-                ? 'bg-rose-100/90 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
-                : 'bg-amber-100/90 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-            }`}
+            title={`Tanggal Merah: ${holiday.keterangan}`}
+            className="px-1.5 py-0.5 rounded text-[10px] font-semibold truncate border bg-rose-100/90 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800"
           >
-            {holiday.jenis === 'Cuti Bersama' ? 'Cuti: ' : ''}
             {holiday.keterangan}
           </div>
         )}

@@ -16,10 +16,11 @@ import {
   UserCheck,
   History,
   DatabaseBackup,
+  Wallet,
 } from 'lucide-react';
-import { AsnStatus, AuthUser, Department } from '../../types/trip';
+import { AuthUser, Department } from '../../types/trip';
 
-export type NavTab = 'dashboard' | 'matriks' | 'log' | 'pegawai' | 'bidang' | 'operator';
+export type NavTab = 'dashboard' | 'matriks' | 'standar-belanja' | 'log' | 'pegawai' | 'bidang' | 'operator';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -33,8 +34,8 @@ interface SidebarProps {
   onLogout: () => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
-  asnCounts?: Record<AsnStatus, number>;
   logCount?: number;
+  expenseStandardCount?: number;
   onOpenBackupRestore?: () => void;
 }
 
@@ -50,8 +51,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onLogout,
   theme,
   onToggleTheme,
-  asnCounts,
   logCount = 0,
+  expenseStandardCount = 0,
   onOpenBackupRestore,
 }) => {
   const isAdmin = currentUser.role === 'admin';
@@ -76,6 +77,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       subtitle: 'Tampilan Baris & Kolom Pegawai',
       icon: Table,
       badge: 'Matriks',
+      adminOnly: false,
+    },
+    {
+      id: 'standar-belanja' as NavTab,
+      label: 'Standar Belanja',
+      subtitle: 'Tarif Dalam & Luar Daerah',
+      icon: Wallet,
+      badge: `${expenseStandardCount}`,
       adminOnly: false,
     },
     {
@@ -142,10 +151,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
               <div>
                 <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white block leading-tight">
-                  SIM-SPPD <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">v3.2</span>
+                  SIM-SPPD <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">v0.1</span>
                 </span>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium line-clamp-1">
-                  Sistem Perjalanan Dinas · Versi 3.2
+                  Sistem Perjalanan Dinas · Versi 0.1
                 </p>
               </div>
             </div>
@@ -234,41 +243,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
               );
             })}
-
-            {/* ASN Status Summary Card inside sidebar */}
-            {asnCounts && (
-              <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 px-3">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5">
-                  Jumlah Pegawai
-                </div>
-                <div className="space-y-1.5 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-600 dark:text-slate-300">PNS</span>
-                    <span className="font-bold text-slate-800 dark:text-slate-100 tabular-nums">
-                      {asnCounts.PNS || 0}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-600 dark:text-slate-300">PPPK</span>
-                    <span className="font-bold text-slate-800 dark:text-slate-100 tabular-nums">
-                      {asnCounts.PPPK || 0}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-600 dark:text-slate-300">PPPK PW</span>
-                    <span className="font-bold text-slate-800 dark:text-slate-100 tabular-nums">
-                      {asnCounts['PPPK PW'] || 0}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-600 dark:text-slate-300">Non ASN/Lainnya</span>
-                    <span className="font-bold text-slate-800 dark:text-slate-100 tabular-nums">
-                      {asnCounts['Non ASN/Lainnya'] || 0}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
 
             {/* Anti-Bentrok Protection Info */}
             <div className="pt-3 px-3">

@@ -1,4 +1,4 @@
-import { Department, Employee, BusinessTrip } from '../types/trip';
+import type { Department, Employee, BusinessTrip, ExpenseRegionCategory } from '../types/trip.ts';
 
 export const INITIAL_DEPARTMENTS: Department[] = [
   {
@@ -260,4 +260,79 @@ export const INITIAL_TRIPS: BusinessTrip[] = [
     biayaAnggaran: 'Pengawasan Internal 2026',
     createdAt: new Date().toISOString()
   }
+];
+
+export const INITIAL_EXPENSE_STANDARDS: ExpenseRegionCategory[] = [
+  {
+    id: 'sb-dd-1',
+    scope: 'dalam-daerah',
+    kodeWilayah: 'DD-I',
+    namaWilayah: 'Wilayah I (Dalam Kota / Ring I)',
+    daftarLokasi: ['Kecamatan Kota Tengah', 'Kecamatan Barat', 'Kecamatan Timur', 'Kecamatan Selatan'],
+    tarifAsn: 150000,
+    tarifNonAsn: 110000,
+    satuan: 'OH',
+    keterangan: 'Perjalanan dinas dalam daerah radius dekat (< 25 km), mencakup uang harian dan transport lokal.',
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'sb-dd-2',
+    scope: 'dalam-daerah',
+    kodeWilayah: 'DD-II',
+    namaWilayah: 'Wilayah II (Pinggiran / Ring II)',
+    daftarLokasi: ['Kecamatan Utara', 'Kecamatan Sukamaju', 'Kecamatan Mekarsari', 'Kecamatan Cikalong'],
+    tarifAsn: 220000,
+    tarifNonAsn: 165000,
+    satuan: 'OH',
+    keterangan: 'Perjalanan dinas dalam daerah jarak menengah (25–50 km).',
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'sb-dd-3',
+    scope: 'dalam-daerah',
+    kodeWilayah: 'DD-III',
+    namaWilayah: 'Wilayah III (Terjauh / Ring III)',
+    daftarLokasi: ['Kecamatan Pesisir', 'Kecamatan Pegunungan', 'Kecamatan Rimba Jaya', 'Kecamatan Perbatasan'],
+    tarifAsn: 300000,
+    tarifNonAsn: 225000,
+    satuan: 'OH',
+    keterangan: 'Perjalanan dinas dalam daerah jarak jauh / medan khusus (> 50 km).',
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'sb-ld-1',
+    scope: 'luar-daerah',
+    kodeWilayah: 'LD-A',
+    namaWilayah: 'Wilayah A (Provinsi Jawa Barat & Banten)',
+    daftarLokasi: ['Kota Bandung', 'Kota Bogor', 'Kota Bekasi', 'Kota Cirebon', 'Kota Depok', 'Kota Serang'],
+    tarifAsn: 430000,
+    tarifNonAsn: 320000,
+    satuan: 'OH',
+    keterangan: 'Uang harian standar perjalanan dinas luar daerah lintas kabupaten/kota terdekat.',
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'sb-ld-2',
+    scope: 'luar-daerah',
+    kodeWilayah: 'LD-B',
+    namaWilayah: 'Wilayah B (DKI Jakarta & Jawa Tengah / DIY)',
+    daftarLokasi: ['DKI Jakarta', 'Kota Semarang', 'Kota Surakarta', 'Kota Yogyakarta', 'Kota Purwokerto'],
+    tarifAsn: 530000,
+    tarifNonAsn: 390000,
+    satuan: 'OH',
+    keterangan: 'Uang harian perjalanan dinas pusat pemerintahan dan wilayah Jawa Tengah / DIY.',
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'sb-ld-3',
+    scope: 'luar-daerah',
+    kodeWilayah: 'LD-C',
+    namaWilayah: 'Wilayah C (Jawa Timur & Luar Pulau Jawa)',
+    daftarLokasi: ['Kota Surabaya', 'Kota Malang', 'Kota Denpasar', 'Kota Medan', 'Kota Makassar', 'Kota Balikpapan'],
+    tarifAsn: 650000,
+    tarifNonAsn: 475000,
+    satuan: 'OH',
+    keterangan: 'Uang harian perjalanan dinas jarak jauh antar provinsi / luar pulau.',
+    updatedAt: new Date().toISOString(),
+  },
 ];
